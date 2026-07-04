@@ -1007,7 +1007,12 @@
                                                                 onChange={(e) => setCustomFieldValues({...customFieldValues, [field.label]: e.target.value})}
                                                             >
                                                                 <option value="">Select {field.label}...</option>
-                                                                {field.options.map((opt, oIdx) => <option key={oIdx} value={opt}>{opt}</option>)}
+                                                                {Array.isArray(field.options) 
+                                                                ? field.options.map((opt, oIdx) => <option key={oIdx} value={opt}>{opt}</option>)
+                                                                : typeof field.options === 'string'
+                                                                ? field.options.split(',').map((opt, oIdx) => <option key={oIdx} value={opt.trim()}>{opt.trim()}</option>)
+                                                                : null
+                                                                }
                                                             </select>
                                                         ) : (
                                                             <input 
