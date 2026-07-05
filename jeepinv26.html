@@ -163,7 +163,10 @@
                         const resCol = window.collection(window.db, 'reservations');
 
                         unsubscribeProd = window.onSnapshot(prodCol, (snapshot) => {
-                            setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                        let items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        // Sort items by the 'order' number. If no number is set, push it to the end (99).
+                        items.sort((a, b) => (a.order || 99) - (b.order || 99));
+                        setProducts(items);
                         });
 
                         unsubscribeRes = window.onSnapshot(resCol, (snapshot) => {
