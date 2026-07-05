@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gray-200">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>August Event Pre-Orders</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.3/babel.min.js"></script>
+    
+    <style>
+        html, body { background-color: #e5e7eb; height: 100%; margin: 0; padding: 0; -webkit-overflow-scrolling: touch; }
+        #root { min-height: 100%; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        .shadow-top { box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06); }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fade-in 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-gray-200 text-gray-800 font-sans">
+    <div id="root"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, increment, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // ADD YOUR FIREBASE CONFIG HERE
+        const YOUR_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDIb9_YrO6HjexOeNwEiONvEHSw02dRNH8",
+            authDomain: "wccshop-242bb.firebaseapp.com",
+            projectId: "wccshop-242bb",
+            storageBucket: "wccshop-242bb.firebasestorage.app",
+            messagingSenderId: "46084474652",
+            appId: "1:46084474652:web:381d9cd58053ec44811cd9"
+        };
+
+        const app = initializeApp(YOUR_FIREBASE_CONFIG);
+        window.db = getFirestore(app);
+        window.auth = getAuth(app);
+        window.collection = collection;
+        window.addDoc = addDoc;
+        window.updateDoc = updateDoc;
+        window.deleteDoc = deleteDoc;
+        window.doc = doc;
+        window.onSnapshot = onSnapshot;
+        window.signInAnonymously = signInAnonymously;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.increment = increment;
+        window.writeBatch = writeBatch;
+        window.firebaseReady = true;
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const Icon = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+        
+        const Icons = {
+            Cart: (p) => <Icon {...p}><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></Icon>,
+            X: (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>,
+            Plus: (p) => <Icon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>,
+            Minus: (p) => <Icon {...p}><path d="M5 12h14"/></Icon>,
+            Trash: (p) => <Icon {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>,
+            Clock: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>,
+            MapPin: (p) => <Icon {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>
+        };
+
+        const CONFIG = {
+            storeName: "EVENT PRE-ORDERS",
+            currencySymbol: "$",
+            paypalEmail: "bryan.wedekind@gmail.com", 
+            paypalCurrency: "USD",
+            reservationTime: 30 * 60 * 1000 
+        };
+
+        const formatTime = (expiresAt) => {
+            const totalSeconds = Math.floor((expiresAt - Date.now()) / 1000);
+            if (totalSeconds <= 0) return "00:00";
+            const m = Math.floor(totalSeconds / 60);
+            const s = totalSeconds % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        };
+
+        const ProductCard = ({ product, isOutOfStock, available, handleProductClick, addToCart, CONFIG, Icons }) => {
+            const [qty, setQty] = useState(1);
+            const hasSizes = product.sizes && product.sizes.length > 0;
+            const btnText = isOutOfStock ? "Sold Out" : (hasSizes ? "Select Size" : "Pre-Order");
+            const safePrice = Number(product.price || 0).toFixed(2);
+            const imageSrc = product.images && product.images.length > 0 ? product.images[0] : "https://via.placeholder.com/400?text=No+Image";
+
+            return (
+                <div className={`bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-gray-200 flex flex-col`} onClick={() => !isOutOfStock && handleProductClick(product)}>
+                    <div className={`relative w-full aspect-square overflow-hidden bg-white p-1 ${isOutOfStock ? 'cursor-default' : 'cursor-pointer'}`}>
+                        <img src={imageSrc} alt={product.title} className={`w-full h-full object-contain transition-transform duration-500 ${isOutOfStock ? 'grayscale opacity-70' : 'hover:scale-105'}`} />
+                        {isOutOfStock && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><span className="bg-red-600 text-white px-3 py-1.5 text-sm font-bold rounded shadow-lg">SOLD OUT</span></div>}
+                    </div>
+                    
+                    <div className="p-3 md:p-4 flex-grow flex flex-col">
+                        <div className={`flex-grow ${isOutOfStock ? 'cursor-default' : 'cursor-pointer'}`}>
+                            <h3 className="font-bold text-sm leading-tight mb-1 hover:text-[#0b5394] transition-colors line-clamp-2 h-11">{product.title}</h3>
+                        </div>
+                        <div className="mt-2 pt-2 border-t border-gray-100">
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-baseline text-gray-900">
+                                    {hasSizes && <span className="text-[10px] font-semibold text-gray-500 mr-1 uppercase">Starting at</span>}
+                                    <span className="text-lg font-bold">{CONFIG.currencySymbol}{safePrice}</span>
+                                </div>
+                            </div>
+                            
+                            <div className="flex flex-col gap-2">
+                                {!hasSizes && !isOutOfStock && (
+                                    <div className="flex items-center justify-between bg-gray-100 rounded-lg p-0.5 mb-1 h-8">
+                                        <button onClick={(e) => { e.stopPropagation(); setQty(q => Math.max(1, q - 1)); }} className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white rounded transition-colors"><Icons.Minus size={12}/></button>
+                                        <span className="w-8 text-center bg-transparent text-sm font-bold">{qty}</span>
+                                        <button onClick={(e) => { e.stopPropagation(); setQty(q => Math.max(1, Math.min(available, q + 1))); }} className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white rounded transition-colors"><Icons.Plus size={12}/></button>
+                                    </div>
+                                )}
+                                <button onClick={(e) => { e.stopPropagation(); if(hasSizes){handleProductClick(product);} else {addToCart(product, qty, false); setQty(1);} }} disabled={isOutOfStock} className={`w-full px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center justify-center gap-1 ${isOutOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : (hasSizes ? 'bg-gray-200 text-gray-800 hover:bg-gray-300' : 'bg-[#0b5394] hover:bg-blue-700 text-white')}`}>
+                                    {isOutOfStock ? "Sold Out" : <React.Fragment>{btnText}</React.Fragment>}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [products, setProducts] = useState([]);
+            const [reservations, setReservations] = useState([]);
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+            const [now, setNow] = useState(Date.now()); 
+            const [selectedSize, setSelectedSize] = useState("");
+            const [modalQty, setModalQty] = useState(1);
+            const [user, setUser] = useState(null);
+            const [isConfigMissing, setIsConfigMissing] = useState(true);
+
+            useEffect(() => {
+                const timerInterval = setInterval(() => setNow(Date.now()), 1000);
+                let unsubscribeAuth, unsubscribeProd, unsubscribeRes;
+
+                const checkFirebase = setInterval(() => {
+                    if (window.firebaseReady) {
+                        clearInterval(checkFirebase);
+                        setIsConfigMissing(false);
+
+                        window.signInAnonymously(window.auth);
+                        unsubscribeAuth = window.onAuthStateChanged(window.auth, (u) => setUser(u));
+                        
+                        // USING PREORDER COLLECTION TO KEEP SEPARATE FROM MAIN STORE
+                        const prodCol = window.collection(window.db, 'preorders');
+                        const resCol = window.collection(window.db, 'reservations');
+
+                        unsubscribeProd = window.onSnapshot(prodCol, (snapshot) => {
+                            setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                        });
+
+                        unsubscribeRes = window.onSnapshot(resCol, (snapshot) => {
+                            setReservations(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                        });
+                    }
+                }, 100);
+
+                return () => {
+                    clearInterval(timerInterval);
+                    clearInterval(checkFirebase);
+                    if (unsubscribeAuth) unsubscribeAuth();
+                    if (unsubscribeProd) unsubscribeProd();
+                    if (unsubscribeRes) unsubscribeRes();
+                };
+            }, []);
+
+            useEffect(() => {
+                if (isCartOpen || selectedProduct) { document.body.style.overflow = 'hidden'; } 
+                else { document.body.style.overflow = ''; }
+                if(!selectedProduct) { setSelectedSize(""); setModalQty(1); }
+            }, [isCartOpen, selectedProduct]);
+
+            const getAvailability = (product, sizeName = null) => {
+                if (product.unlimitedStock) return 1000;
+                if (product.sizes && product.sizes.length > 0) {
+                    if (sizeName) {
+                        const sizeData = product.sizes.find(s => s.name === sizeName);
+                        if (!sizeData) return 0;
+                        const totalStock = parseInt(sizeData.stock) || 0;
+                        const activeRes = reservations.filter(r => r.productId === product.id && r.size === sizeName && r.expiresAt > now);
+                        const reservedCount = activeRes.reduce((sum, r) => sum + (r.quantity || 1), 0);
+                        return Math.max(0, totalStock - reservedCount);
+                    } else {
+                        const totalStock = product.sizes.reduce((acc, s) => acc + (parseInt(s.stock)||0), 0);
+                         const activeRes = reservations.filter(r => r.productId === product.id && r.expiresAt > now);
+                         const reservedCount = activeRes.reduce((sum, r) => sum + (r.quantity || 1), 0);
+                         return Math.max(0, totalStock - reservedCount);
+                    }
+                } 
+                const totalStock = parseInt(product.stock) || 0;
+                const activeRes = reservations.filter(r => r.productId === product.id && !r.size && r.expiresAt > now);
+                const reservedCount = activeRes.reduce((sum, r) => sum + (r.quantity || 1), 0);
+                return Math.max(0, totalStock - reservedCount);
+            };
+
+            const myCart = useMemo(() => {
+                if (!user) return [];
+                return reservations
+                    .filter(r => r.userId === user.uid && r.expiresAt > now)
+                    .map(r => products.find(p => p.id === r.productId) ? { ...products.find(p => p.id === r.productId), ...r } : null)
+                    .filter(Boolean);
+            }, [reservations, user, now, products]);
+
+            const cartSubtotal = myCart.reduce((s, i) => s + (Number(i.price || 0) * (i.quantity || 1)), 0);
+
+            const addToCart = async (product, quantity = 1, openCart = false) => {
+                if (!user) return alert("Connecting... please wait.");
+                
+                let finalPrice = parseFloat(product.price) || 0;
+                if (product.sizes && product.sizes.length > 0) {
+                    if (!selectedSize) return alert("Please select a size.");
+                    const available = getAvailability(product, selectedSize);
+                    if (available < quantity) return alert(`Sorry! Only ${available} left in that size.`);
+                    const sizeObj = product.sizes.find(s => s.name === selectedSize);
+                    if (sizeObj && sizeObj.price) finalPrice = parseFloat(sizeObj.price) || 0;
+                } else {
+                    const available = getAvailability(product);
+                    if (available < quantity) return alert(`Sorry! Only ${available} left.`);
+                }
+
+                try {
+                    const resCol = window.collection(window.db, 'reservations');
+                    const reservationData = {
+                        productId: product.id, userId: user.uid, quantity: quantity, price: finalPrice, 
+                        expiresAt: Date.now() + CONFIG.reservationTime, createdAt: Date.now(), title: product.title
+                    };
+                    if (selectedSize) reservationData.size = selectedSize;
+                    await window.addDoc(resCol, reservationData);
+                    
+                    setSelectedProduct(null); 
+                    if (openCart) setIsCartOpen(true);
+                } catch (err) { console.error("Could not add to cart.", err); }
+            };
+
+            const removeFromCart = async (reservationId) => {
+                try {
+                    const docRef = window.doc(window.db, 'reservations', reservationId);
+                    await window.deleteDoc(docRef);
+                } catch (err) { console.error(err); }
+            };
+
+            const handleCheckout = async () => {
+                const params = new URLSearchParams({ cmd: "_cart", upload: "1", business: CONFIG.paypalEmail, currency_code: CONFIG.paypalCurrency });
+                myCart.forEach((item, idx) => {
+                    const i = idx + 1;
+                    let name = `[PREORDER] ${item.title}`;
+                    if(item.size) name += ` (Size: ${item.size})`;
+                    params.append(`item_name_${i}`, name);
+                    params.append(`amount_${i}`, Number(item.price || 0).toFixed(2));
+                    params.append(`quantity_${i}`, item.quantity || 1);
+                });
+                
+                window.open(`https://www.paypal.com/cgi-bin/webscr?${params.toString()}`, '_blank');
+                setIsCartOpen(false);
+
+                // Commit inventory reduction
+                const batch = window.writeBatch(window.db);
+                for (const item of myCart) {
+                    const resRef = window.doc(window.db, 'reservations', item.id);
+                    batch.delete(resRef);
+                    // Update main stock record for simple tracking
+                    const prodRef = window.doc(window.db, 'preorders', item.productId);
+                    batch.update(prodRef, { stock: window.increment(-(item.quantity || 1)) });
+                }
+                await batch.commit();
+            };
+
+            if (isConfigMissing) return <div className="p-10 text-center font-bold text-gray-500">Loading Pre-Orders...</div>;
+
+            return (
+                <div className="min-h-screen pb-20">
+                    <header className="bg-[#0b5394] text-white shadow-md sticky top-0 z-40">
+                        <div className="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <h1 className="text-xl md:text-2xl font-bold">{CONFIG.storeName}</h1>
+                            <button onClick={() => setIsCartOpen(true)} className="relative p-2 hover:bg-white/10 rounded-full transition-colors">
+                                <Icons.Cart size={24} />
+                                {myCart.length > 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-[#0b5394]">{myCart.length}</span>}
+                            </button>
+                        </div>
+                    </header>
+
+                    <main className="max-w-4xl mx-auto px-4 py-8">
+                        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8 text-blue-900 text-sm md:text-base text-center shadow-sm">
+                            <p className="font-bold mb-1 flex items-center justify-center gap-2"><Icons.MapPin size={18}/> Event Pickup Only</p>
+                            <p>All items reserved here must be picked up in person at the August event. Inventory is strictly limited!</p>
+                        </div>
+
+                        {products.length === 0 ? (
+                            <div className="text-center py-12 text-gray-500">No pre-order items loaded yet.</div>
+                        ) : (
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                {products.map(product => (
+                                    <ProductCard 
+                                        key={product.id} 
+                                        product={product} 
+                                        isOutOfStock={getAvailability(product) < 1} 
+                                        available={getAvailability(product)}
+                                        handleProductClick={setSelectedProduct} 
+                                        addToCart={addToCart} 
+                                        CONFIG={CONFIG} 
+                                        Icons={Icons} 
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Product Modal */}
+                    {selectedProduct && (
+                        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && setSelectedProduct(null)}>
+                            <div className="bg-white w-full md:max-w-2xl flex flex-col md:flex-row shadow-2xl md:rounded-2xl overflow-hidden max-h-[85vh]">
+                                <div className="w-full md:w-1/2 bg-gray-100 relative min-h-[250px]">
+                                    <img src={selectedProduct.images?.[0] || "https://via.placeholder.com/400"} className="absolute inset-0 w-full h-full object-contain p-4" />
+                                    <button onClick={() => setSelectedProduct(null)} className="absolute top-2 right-2 p-2 bg-white/80 rounded-full md:hidden"><Icons.X size={20}/></button>
+                                </div>
+                                <div className="w-full md:w-1/2 p-6 flex flex-col overflow-y-auto">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h2 className="text-2xl font-bold text-gray-900">{selectedProduct.title}</h2>
+                                        <button onClick={() => setSelectedProduct(null)} className="hidden md:block p-1 hover:bg-gray-100 rounded-full"><Icons.X size={20}/></button>
+                                    </div>
+                                    <div className="text-xl font-bold text-[#0b5394] mb-4">{CONFIG.currencySymbol}{Number(selectedProduct.price).toFixed(2)}</div>
+                                    <p className="text-gray-600 mb-6 text-sm">{selectedProduct.description}</p>
+                                    
+                                    {selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
+                                        <div className="mb-6">
+                                            <label className="block font-bold text-sm mb-2">Select Size:</label>
+                                            <div className="flex flex-wrap gap-2">
+                                                {selectedProduct.sizes.map((s, i) => {
+                                                    const available = getAvailability(selectedProduct, s.name);
+                                                    const isOutOfStock = available < 1;
+                                                    return (
+                                                        <button key={i} onClick={() => !isOutOfStock && setSelectedSize(s.name)} className={`px-4 py-2 border rounded-lg transition-all flex flex-col items-center ${selectedSize === s.name ? 'bg-[#0b5394] text-white border-[#0b5394]' : isOutOfStock ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 hover:border-blue-500'}`}>
+                                                            <span className="font-bold">{s.name}</span>
+                                                            <span className="text-[10px]">{isOutOfStock ? 'Sold Out' : `${available} left`}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div className="flex items-center gap-4 mt-auto pt-4 border-t border-gray-100">
+                                        <div className="flex items-center bg-gray-100 rounded-lg h-12">
+                                            <button onClick={() => setModalQty(q => Math.max(1, q - 1))} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-l-lg"><Icons.Minus size={16}/></button>
+                                            <span className="w-10 text-center font-bold">{modalQty}</span>
+                                            <button onClick={() => setModalQty(q => {
+                                                const max = selectedProduct.sizes ? getAvailability(selectedProduct, selectedSize) : getAvailability(selectedProduct);
+                                                return Math.max(1, Math.min(max || 1, q + 1));
+                                            })} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-r-lg"><Icons.Plus size={16}/></button>
+                                        </div>
+                                        <button onClick={() => addToCart(selectedProduct, modalQty, true)} disabled={selectedProduct.sizes && !selectedSize} className={`flex-1 h-12 rounded-lg font-bold text-white transition-all ${(selectedProduct.sizes && !selectedSize) ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#0b5394] hover:bg-blue-700'}`}>
+                                            Add to Pre-Order
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Cart Drawer */}
+                    {isCartOpen && (
+                        <div className="fixed inset-0 z-[70] flex justify-end">
+                            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsCartOpen(false)}></div>
+                            <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+                                <div className="p-4 bg-gray-50 border-b flex justify-between items-center">
+                                    <h2 className="text-xl font-bold flex items-center gap-2"><Icons.Cart /> Pre-Order Cart</h2>
+                                    <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-200 rounded-full"><Icons.X size={24} /></button>
+                                </div>
+                                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                    {myCart.length === 0 ? <div className="text-center py-10 text-gray-400">Cart is empty</div> : (
+                                        myCart.map((item, idx) => (
+                                            <div key={idx} className="flex gap-3 bg-white border p-2 rounded-xl relative overflow-hidden">
+                                                <div className="absolute bottom-0 left-0 h-1 bg-orange-100 w-full"><div className="h-full bg-orange-400" style={{ width: `${Math.max(0, ((item.expiresAt - Date.now()) / CONFIG.reservationTime) * 100)}%` }}></div></div>
+                                                <div className="flex-1">
+                                                    <h4 className="font-bold text-sm">{item.title}</h4>
+                                                    <div className="flex gap-2 text-xs text-gray-500 mt-1">
+                                                        {item.size && <span className="bg-gray-100 px-1.5 py-0.5 rounded">Size: {item.size}</span>}
+                                                        <span className="bg-gray-100 px-1.5 py-0.5 rounded">Qty: {item.quantity}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-end mt-2">
+                                                        <div className="font-bold text-[#0b5394]">{CONFIG.currencySymbol}{Number((item.price||0) * (item.quantity||1)).toFixed(2)}</div>
+                                                        <button onClick={() => removeFromCart(item.id)} className="text-red-400 hover:text-red-600"><Icons.Trash size={16}/></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                                {myCart.length > 0 && (
+                                    <div className="p-4 bg-gray-50 border-t safe-area-bottom">
+                                        <div className="flex justify-between text-lg font-bold mb-4"><span>Total Due</span><span>{CONFIG.currencySymbol}{Number(cartSubtotal).toFixed(2)}</span></div>
+                                        <button onClick={handleCheckout} className="w-full py-4 rounded-xl font-bold text-lg text-white bg-[#003087] hover:bg-[#001c64] shadow-lg flex justify-center items-center gap-2">
+                                            Pay with PayPal
+                                        </button>
+                                        <p className="text-center text-xs text-gray-500 mt-3">Items will be held for pickup at the event.</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
