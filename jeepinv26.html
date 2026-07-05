@@ -70,7 +70,9 @@
             Minus: (p) => <Icon {...p}><path d="M5 12h14"/></Icon>,
             Trash: (p) => <Icon {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>,
             Clock: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>,
-            MapPin: (p) => <Icon {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>
+            MapPin: (p) => <Icon {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>,
+            Left: (p) => <Icon {...p}><path d="m15 18-6-6 6-6"/></Icon>,
+            Right: (p) => <Icon {...p}><path d="m9 18 6-6-6-6"/></Icon>
         };
 
         const CONFIG = {
@@ -78,7 +80,7 @@
             currencySymbol: "$",
             paypalEmail: "bryan.wedekind@gmail.com", 
             paypalCurrency: "USD",
-            reservationTime: 30 * 60 * 1000 // 30 minutes in milliseconds
+            reservationTime: 20 * 60 * 1000 // 20 minutes in milliseconds
         };
 
         const formatTime = (expiresAt) => {
@@ -140,7 +142,8 @@
             const [isCartOpen, setIsCartOpen] = useState(false);
             const [now, setNow] = useState(Date.now()); 
             const [modalQty, setModalQty] = useState(1);
-            const [multiSizeQty, setMultiSizeQty] = useState({}); // New multi-size state
+            const [multiSizeQty, setMultiSizeQty] = useState({});
+            const [currentImageIndex, setCurrentImageIndex] = useState(0);
             const [user, setUser] = useState(null);
             const [isConfigMissing, setIsConfigMissing] = useState(true);
 
@@ -186,6 +189,7 @@
                 if(!selectedProduct) { 
                     setModalQty(1); 
                     setMultiSizeQty({});
+                    setCurrentImageIndex(0);
                 }
             }, [isCartOpen, selectedProduct]);
 
@@ -222,7 +226,6 @@
 
             const cartSubtotal = myCart.reduce((s, i) => s + (Number(i.price || 0) * (i.quantity || 1)), 0);
 
-            // Keeps legacy support for single-item grid adds
             const addToCart = async (product, quantity = 1, openCart = false) => {
                 if (!user) return alert("Connecting... please wait.");
                 
@@ -318,8 +321,19 @@
                         <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && setSelectedProduct(null)}>
                             <div className="bg-white w-full md:max-w-2xl flex flex-col md:flex-row shadow-2xl md:rounded-2xl overflow-hidden max-h-[85vh]">
                                 <div className="w-full md:w-1/2 bg-gray-100 relative min-h-[250px]">
-                                    <img src={selectedProduct.images?.[0] || "https://via.placeholder.com/400"} className="absolute inset-0 w-full h-full object-contain p-4" />
-                                    <button onClick={() => setSelectedProduct(null)} className="absolute top-2 right-2 p-2 bg-white/80 rounded-full md:hidden"><Icons.X size={20}/></button>
+                                    <img src={(selectedProduct.images && selectedProduct.images[currentImageIndex]) || "https://via.placeholder.com/400?text=No+Image"} className="absolute inset-0 w-full h-full object-contain p-4" />
+                                    {selectedProduct.images && selectedProduct.images.length > 1 && (
+                                        <React.Fragment>
+                                            <button onClick={() => setCurrentImageIndex(i => i === 0 ? selectedProduct.images.length - 1 : i - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white z-10 shadow-sm"><Icons.Left size={24}/></button>
+                                            <button onClick={() => setCurrentImageIndex(i => i === selectedProduct.images.length - 1 ? 0 : i + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white z-10 shadow-sm"><Icons.Right size={24}/></button>
+                                            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                                                {selectedProduct.images.map((_, idx) => (
+                                                    <div key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-2 h-2 rounded-full cursor-pointer shadow-sm transition-all ${currentImageIndex === idx ? "bg-[#0b5394] w-4" : "bg-gray-300"}`} />
+                                                ))}
+                                            </div>
+                                        </React.Fragment>
+                                    )}
+                                    <button onClick={() => setSelectedProduct(null)} className="absolute top-2 right-2 p-2 bg-white/80 rounded-full md:hidden z-20"><Icons.X size={20}/></button>
                                 </div>
                                 <div className="w-full md:w-1/2 p-6 flex flex-col overflow-y-auto">
                                     <div className="flex justify-between items-start mb-2">
@@ -384,7 +398,6 @@
                                                     const batch = window.writeBatch(window.db);
                                                     const resCol = window.collection(window.db, 'reservations');
                                                     
-                                                    // Batch all selected sizes into the cart
                                                     for (const [sizeName, qty] of sizesToAdd) {
                                                         let finalPrice = parseFloat(selectedProduct.price) || 0;
                                                         const sizeObj = selectedProduct.sizes.find(s => s.name === sizeName);
@@ -410,7 +423,6 @@
                                                     alert("Something went wrong. Please try again.");
                                                 }
                                             } else {
-                                                // Handle standard sizeless add
                                                 await addToCart(selectedProduct, modalQty, true);
                                             }
                                         }} 
@@ -436,7 +448,7 @@
                                 
                                 {myCart.length > 0 && (
                                     <div className="bg-orange-50 text-orange-700 text-[11px] p-2 text-center border-b border-orange-100 font-bold">
-                                        Items are reserved for 30 minutes. If you do not checkout, they will be released to other attendees.
+                                        Items are reserved for 20 minutes. If you do not checkout, they will be released to other attendees.
                                     </div>
                                 )}
 
