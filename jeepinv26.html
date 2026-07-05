@@ -31,7 +31,6 @@
         import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, increment, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        // ADD YOUR FIREBASE CONFIG HERE
         const YOUR_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDIb9_YrO6HjexOeNwEiONvEHSw02dRNH8",
             authDomain: "wccshop-242bb.firebaseapp.com",
@@ -79,7 +78,7 @@
             currencySymbol: "$",
             paypalEmail: "bryan.wedekind@gmail.com", 
             paypalCurrency: "USD",
-            reservationTime: 30 * 60 * 1000 
+            reservationTime: 30 * 60 * 1000 // 30 minutes in milliseconds
         };
 
         const formatTime = (expiresAt) => {
@@ -157,7 +156,6 @@
                         window.signInAnonymously(window.auth);
                         unsubscribeAuth = window.onAuthStateChanged(window.auth, (u) => setUser(u));
                         
-                        // USING PREORDER COLLECTION TO KEEP SEPARATE FROM MAIN STORE
                         const prodCol = window.collection(window.db, 'preorders');
                         const resCol = window.collection(window.db, 'reservations');
 
@@ -382,6 +380,13 @@
                                     <h2 className="text-xl font-bold flex items-center gap-2"><Icons.Cart /> Pre-Order Cart</h2>
                                     <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-200 rounded-full"><Icons.X size={24} /></button>
                                 </div>
+                                
+                                {myCart.length > 0 && (
+                                    <div className="bg-orange-50 text-orange-700 text-[11px] p-2 text-center border-b border-orange-100 font-bold">
+                                        Items are reserved for 30 minutes. If you do not checkout, they will be released to other attendees.
+                                    </div>
+                                )}
+
                                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
                                     {myCart.length === 0 ? <div className="text-center py-10 text-gray-400">Cart is empty</div> : (
                                         myCart.map((item, idx) => (
@@ -389,9 +394,12 @@
                                                 <div className="absolute bottom-0 left-0 h-1 bg-orange-100 w-full"><div className="h-full bg-orange-400" style={{ width: `${Math.max(0, ((item.expiresAt - Date.now()) / CONFIG.reservationTime) * 100)}%` }}></div></div>
                                                 <div className="flex-1">
                                                     <h4 className="font-bold text-sm">{item.title}</h4>
-                                                    <div className="flex gap-2 text-xs text-gray-500 mt-1">
+                                                    <div className="flex flex-wrap gap-2 text-xs text-gray-500 mt-1">
                                                         {item.size && <span className="bg-gray-100 px-1.5 py-0.5 rounded">Size: {item.size}</span>}
                                                         <span className="bg-gray-100 px-1.5 py-0.5 rounded">Qty: {item.quantity}</span>
+                                                        <span className="text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
+                                                            <Icons.Clock size={10} /> {formatTime(item.expiresAt)}
+                                                        </span>
                                                     </div>
                                                     <div className="flex justify-between items-end mt-2">
                                                         <div className="font-bold text-[#0b5394]">{CONFIG.currencySymbol}{Number((item.price||0) * (item.quantity||1)).toFixed(2)}</div>
