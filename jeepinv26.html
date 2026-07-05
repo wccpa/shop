@@ -92,7 +92,7 @@
         const ProductCard = ({ product, isOutOfStock, available, handleProductClick, addToCart, CONFIG, Icons }) => {
             const [qty, setQty] = useState(1);
             const hasSizes = product.sizes && product.sizes.length > 0;
-            const btnText = isOutOfStock ? "Sold Out" : (hasSizes ? "Select Size" : "Pre-Order");
+            const btnText = isOutOfStock ? "Sold Out" : (hasSizes ? "Select Sizes" : "Pre-Order");
             const safePrice = Number(product.price || 0).toFixed(2);
             const imageSrc = product.images && product.images.length > 0 ? product.images[0] : "https://via.placeholder.com/400?text=No+Image";
 
@@ -139,8 +139,8 @@
             const [selectedProduct, setSelectedProduct] = useState(null);
             const [isCartOpen, setIsCartOpen] = useState(false);
             const [now, setNow] = useState(Date.now()); 
-            const [selectedSize, setSelectedSize] = useState("");
             const [modalQty, setModalQty] = useState(1);
+            const [multiSizeQty, setMultiSizeQty] = useState({}); // New multi-size state
             const [user, setUser] = useState(null);
             const [isConfigMissing, setIsConfigMissing] = useState(true);
 
@@ -181,7 +181,12 @@
             useEffect(() => {
                 if (isCartOpen || selectedProduct) { document.body.style.overflow = 'hidden'; } 
                 else { document.body.style.overflow = ''; }
-                if(!selectedProduct) { setSelectedSize(""); setModalQty(1); }
+                
+                // Reset states when the modal closes or changes
+                if(!selectedProduct) { 
+                    setModalQty(1); 
+                    setMultiSizeQty({});
+                }
             }, [isCartOpen, selectedProduct]);
 
             const getAvailability = (product, sizeName = null) => {
@@ -217,29 +222,19 @@
 
             const cartSubtotal = myCart.reduce((s, i) => s + (Number(i.price || 0) * (i.quantity || 1)), 0);
 
+            // Keeps legacy support for single-item grid adds
             const addToCart = async (product, quantity = 1, openCart = false) => {
                 if (!user) return alert("Connecting... please wait.");
                 
-                let finalPrice = parseFloat(product.price) || 0;
-                if (product.sizes && product.sizes.length > 0) {
-                    if (!selectedSize) return alert("Please select a size.");
-                    const available = getAvailability(product, selectedSize);
-                    if (available < quantity) return alert(`Sorry! Only ${available} left in that size.`);
-                    const sizeObj = product.sizes.find(s => s.name === selectedSize);
-                    if (sizeObj && sizeObj.price) finalPrice = parseFloat(sizeObj.price) || 0;
-                } else {
-                    const available = getAvailability(product);
-                    if (available < quantity) return alert(`Sorry! Only ${available} left.`);
-                }
+                const available = getAvailability(product);
+                if (available < quantity) return alert(`Sorry! Only ${available} left.`);
 
                 try {
                     const resCol = window.collection(window.db, 'reservations');
-                    const reservationData = {
-                        productId: product.id, userId: user.uid, quantity: quantity, price: finalPrice, 
+                    await window.addDoc(resCol, {
+                        productId: product.id, userId: user.uid, quantity: quantity, price: parseFloat(product.price) || 0, 
                         expiresAt: Date.now() + CONFIG.reservationTime, createdAt: Date.now(), title: product.title
-                    };
-                    if (selectedSize) reservationData.size = selectedSize;
-                    await window.addDoc(resCol, reservationData);
+                    });
                     
                     setSelectedProduct(null); 
                     if (openCart) setIsCartOpen(true);
@@ -272,7 +267,6 @@
                 for (const item of myCart) {
                     const resRef = window.doc(window.db, 'reservations', item.id);
                     batch.delete(resRef);
-                    // Update main stock record for simple tracking
                     const prodRef = window.doc(window.db, 'preorders', item.productId);
                     batch.update(prodRef, { stock: window.increment(-(item.quantity || 1)) });
                 }
@@ -335,18 +329,31 @@
                                     <div className="text-xl font-bold text-[#0b5394] mb-4">{CONFIG.currencySymbol}{Number(selectedProduct.price).toFixed(2)}</div>
                                     <p className="text-gray-600 mb-6 text-sm">{selectedProduct.description}</p>
                                     
+                                    {/* Multi-Size Grid Setup */}
                                     {selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
                                         <div className="mb-6">
-                                            <label className="block font-bold text-sm mb-2">Select Size:</label>
-                                            <div className="flex flex-wrap gap-2">
+                                            <label className="block font-bold text-sm mb-3 text-gray-800">Select Quantities by Size:</label>
+                                            <div className="space-y-3">
                                                 {selectedProduct.sizes.map((s, i) => {
                                                     const available = getAvailability(selectedProduct, s.name);
                                                     const isOutOfStock = available < 1;
+                                                    const currentQty = multiSizeQty[s.name] || 0;
+                                                    const sizePrice = s.price ? parseFloat(s.price) : parseFloat(selectedProduct.price);
+                                                    
                                                     return (
-                                                        <button key={i} onClick={() => !isOutOfStock && setSelectedSize(s.name)} className={`px-4 py-2 border rounded-lg transition-all flex flex-col items-center ${selectedSize === s.name ? 'bg-[#0b5394] text-white border-[#0b5394]' : isOutOfStock ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 hover:border-blue-500'}`}>
-                                                            <span className="font-bold">{s.name}</span>
-                                                            <span className="text-[10px]">{isOutOfStock ? 'Sold Out' : `${available} left`}</span>
-                                                        </button>
+                                                        <div key={i} className={`flex items-center justify-between p-3 border rounded-xl transition-colors ${isOutOfStock ? 'bg-gray-50 border-gray-200' : currentQty > 0 ? 'bg-blue-50 border-blue-200' : 'bg-white border-gray-200 hover:border-gray-300'}`}>
+                                                            <div>
+                                                                <span className={`font-bold ${isOutOfStock ? 'text-gray-400' : 'text-gray-900'}`}>
+                                                                    {s.name} <span className="text-sm font-normal ml-1">({CONFIG.currencySymbol}{sizePrice.toFixed(2)})</span>
+                                                                </span>
+                                                                <div className={`text-[10px] ${isOutOfStock ? 'text-gray-400' : 'text-gray-500'}`}>{isOutOfStock ? 'Sold Out' : `${available} available`}</div>
+                                                            </div>
+                                                            <div className="flex items-center bg-white border border-gray-200 rounded-lg h-10 shadow-sm overflow-hidden">
+                                                                <button onClick={() => setMultiSizeQty(prev => ({...prev, [s.name]: Math.max(0, (prev[s.name] || 0) - 1)}))} disabled={isOutOfStock || currentQty === 0} className="w-10 h-full flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-30 transition-colors"><Icons.Minus size={14}/></button>
+                                                                <span className="w-10 text-center font-bold text-sm bg-gray-50 h-full flex items-center justify-center border-x border-gray-100">{currentQty}</span>
+                                                                <button onClick={() => setMultiSizeQty(prev => ({...prev, [s.name]: Math.min(available, (prev[s.name] || 0) + 1)}))} disabled={isOutOfStock || currentQty >= available} className="w-10 h-full flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-30 transition-colors"><Icons.Plus size={14}/></button>
+                                                            </div>
+                                                        </div>
                                                     );
                                                 })}
                                             </div>
@@ -354,15 +361,61 @@
                                     )}
 
                                     <div className="flex items-center gap-4 mt-auto pt-4 border-t border-gray-100">
-                                        <div className="flex items-center bg-gray-100 rounded-lg h-12">
-                                            <button onClick={() => setModalQty(q => Math.max(1, q - 1))} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-l-lg"><Icons.Minus size={16}/></button>
-                                            <span className="w-10 text-center font-bold">{modalQty}</span>
-                                            <button onClick={() => setModalQty(q => {
-                                                const max = selectedProduct.sizes ? getAvailability(selectedProduct, selectedSize) : getAvailability(selectedProduct);
-                                                return Math.max(1, Math.min(max || 1, q + 1));
-                                            })} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-r-lg"><Icons.Plus size={16}/></button>
-                                        </div>
-                                        <button onClick={() => addToCart(selectedProduct, modalQty, true)} disabled={selectedProduct.sizes && !selectedSize} className={`flex-1 h-12 rounded-lg font-bold text-white transition-all ${(selectedProduct.sizes && !selectedSize) ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#0b5394] hover:bg-blue-700'}`}>
+                                        {/* Fallback quantity selector if item has NO sizes */}
+                                        {(!selectedProduct.sizes || selectedProduct.sizes.length === 0) && (
+                                            <div className="flex items-center bg-gray-100 rounded-lg h-12">
+                                                <button onClick={() => setModalQty(q => Math.max(1, q - 1))} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-l-lg"><Icons.Minus size={16}/></button>
+                                                <span className="w-10 text-center font-bold">{modalQty}</span>
+                                                <button onClick={() => setModalQty(q => {
+                                                    const max = getAvailability(selectedProduct);
+                                                    return Math.max(1, Math.min(max || 1, q + 1));
+                                                })} className="w-10 h-full flex items-center justify-center hover:bg-gray-200 rounded-r-lg"><Icons.Plus size={16}/></button>
+                                            </div>
+                                        )}
+                                        
+                                        <button onClick={async () => {
+                                            if (!user) return alert("Connecting... please wait.");
+                                            
+                                            if (selectedProduct.sizes && selectedProduct.sizes.length > 0) {
+                                                const sizesToAdd = Object.entries(multiSizeQty).filter(([size, qty]) => qty > 0);
+                                                if (sizesToAdd.length === 0) return alert("Please select at least one quantity.");
+                                                
+                                                try {
+                                                    const batch = window.writeBatch(window.db);
+                                                    const resCol = window.collection(window.db, 'reservations');
+                                                    
+                                                    // Batch all selected sizes into the cart
+                                                    for (const [sizeName, qty] of sizesToAdd) {
+                                                        let finalPrice = parseFloat(selectedProduct.price) || 0;
+                                                        const sizeObj = selectedProduct.sizes.find(s => s.name === sizeName);
+                                                        if (sizeObj && sizeObj.price) finalPrice = parseFloat(sizeObj.price) || 0;
+                                                        
+                                                        const docRef = window.doc(resCol);
+                                                        batch.set(docRef, {
+                                                            productId: selectedProduct.id, 
+                                                            userId: user.uid, 
+                                                            quantity: qty, 
+                                                            price: finalPrice, 
+                                                            size: sizeName,
+                                                            expiresAt: Date.now() + CONFIG.reservationTime, 
+                                                            createdAt: Date.now(), 
+                                                            title: selectedProduct.title
+                                                        });
+                                                    }
+                                                    await batch.commit();
+                                                    setSelectedProduct(null);
+                                                    setIsCartOpen(true);
+                                                } catch(err) {
+                                                    console.error("Batch add failed", err);
+                                                    alert("Something went wrong. Please try again.");
+                                                }
+                                            } else {
+                                                // Handle standard sizeless add
+                                                await addToCart(selectedProduct, modalQty, true);
+                                            }
+                                        }} 
+                                        disabled={selectedProduct.sizes && selectedProduct.sizes.length > 0 && Object.values(multiSizeQty).every(q => q === 0)} 
+                                        className={`flex-1 h-12 rounded-xl font-bold text-white shadow-lg transition-all ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && Object.values(multiSizeQty).every(q => q === 0)) ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#0b5394] hover:bg-blue-700 transform hover:scale-[1.02] active:scale-95'}`}>
                                             Add to Pre-Order
                                         </button>
                                     </div>
