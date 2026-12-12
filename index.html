@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="bg-gray-200">
+<html lang="en" class="bg-slate-100">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -15,30 +15,38 @@
         });
     </script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
     <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.3/babel.min.js"></script>
     
     <style>
-        html, body { background-color: #e5e7eb; height: 100%; margin: 0; padding: 0; -webkit-overflow-scrolling: touch; }
+        html, body {
+            background-color: #f1f5f9;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            -webkit-overflow-scrolling: touch;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
         #root { min-height: 100%; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes pulse-red { 0%, 100% { color: #ef4444; } 50% { color: #b91c1c; } }
-        .animate-pulse-text { animation: pulse-red 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-        .sale-glow { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
-        .ebay-glow { box-shadow: 0 0 15px rgba(37, 99, 235, 0.4); }
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         input[type=number] { -moz-appearance: textfield; }
         .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
-        .shadow-top { box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06); }
-        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .shadow-top { box-shadow: 0 -8px 20px -6px rgba(15, 23, 42, 0.08); }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-in { animation: fade-in 0.2s ease-out forwards; }
+        @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .animate-slide-in { animation: slide-in-right 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         #hidden_iframe { display: none; }
     </style>
 </head>
-<body class="bg-gray-200 text-gray-800 font-sans">
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-100 selection:text-[#0b5394]">
     <div id="root"></div>
     <iframe name="hidden_iframe" id="hidden_iframe"></iframe>
 
@@ -130,11 +138,11 @@
             render() {
                 if (this.state.hasError) {
                     return (
-                        <div className="min-h-screen flex items-center justify-center bg-gray-200 p-4">
+                        <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
                             <div className="bg-white p-8 rounded-2xl shadow-xl border-t-4 border-red-600 max-w-2xl w-full">
                                 <h1 className="text-2xl font-bold text-red-600 mb-4">Storefront Crashed</h1>
-                                <p className="text-gray-700 mb-4">The screen went white because of a code or data error. Here is the exact issue:</p>
-                                <div className="bg-red-50 p-4 rounded text-sm text-red-900 font-mono overflow-x-auto whitespace-pre-wrap border border-red-200">
+                                <p className="text-slate-700 mb-4">The screen went white because of a code or data error. Here is the exact issue:</p>
+                                <div className="bg-red-50 p-4 rounded-xl text-sm text-red-900 font-mono overflow-x-auto whitespace-pre-wrap border border-red-200">
                                     <p className="font-bold border-b border-red-200 pb-2 mb-2">{this.state.error && this.state.error.toString()}</p>
                                     {this.state.errorInfo && this.state.errorInfo.componentStack}
                                 </div>
@@ -146,11 +154,73 @@
             }
         }
 
+        // Complete 3-digit US ZIP prefix lookup (Lower 48 vs AK/HI/Territories)
         const getZipState = (zip) => {
             if (!zip || zip.length < 3) return null;
             const prefix = parseInt(zip.substring(0, 3), 10);
             if (isNaN(prefix)) return null;
-            return { name: "USA", restricted: false }; 
+
+            // Restricted outside Lower 48
+            if (prefix >= 995 && prefix <= 999) return { name: "Alaska", restricted: true };
+            if (prefix >= 967 && prefix <= 968) return { name: "Hawaii", restricted: true };
+            if (prefix >= 6 && prefix <= 9) return { name: "Puerto Rico / USVI", restricted: true };
+            if (prefix === 969) return { name: "Guam / Pacific Territories", restricted: true };
+            if ((prefix >= 90 && prefix <= 98) || (prefix >= 962 && prefix <= 966) || prefix === 340) {
+                return { name: "APO / FPO / DPO Military", restricted: true };
+            }
+
+            // Lower 48 State Mapping
+            if (prefix >= 10 && prefix <= 27) return { name: "Massachusetts", restricted: false };
+            if (prefix >= 28 && prefix <= 29) return { name: "Rhode Island", restricted: false };
+            if (prefix >= 30 && prefix <= 38) return { name: "New Hampshire", restricted: false };
+            if (prefix >= 39 && prefix <= 49) return { name: "Maine", restricted: false };
+            if (prefix >= 50 && prefix <= 59) return { name: "Vermont", restricted: false };
+            if (prefix >= 60 && prefix <= 69) return { name: "Connecticut", restricted: false };
+            if (prefix >= 70 && prefix <= 89) return { name: "New Jersey", restricted: false };
+            if (prefix >= 100 && prefix <= 149) return { name: "New York", restricted: false };
+            if (prefix >= 150 && prefix <= 196) return { name: "Pennsylvania", restricted: false };
+            if (prefix >= 197 && prefix <= 199) return { name: "Delaware", restricted: false };
+            if (prefix === 200 || (prefix >= 202 && prefix <= 205) || (prefix >= 569 && prefix <= 569)) return { name: "Washington, D.C.", restricted: false };
+            if (prefix >= 206 && prefix <= 219) return { name: "Maryland", restricted: false };
+            if (prefix === 201 || (prefix >= 220 && prefix <= 246)) return { name: "Virginia", restricted: false };
+            if (prefix >= 247 && prefix <= 268) return { name: "West Virginia", restricted: false };
+            if (prefix >= 270 && prefix <= 289) return { name: "North Carolina", restricted: false };
+            if (prefix >= 290 && prefix <= 299) return { name: "South Carolina", restricted: false };
+            if ((prefix >= 300 && prefix <= 319) || (prefix >= 398 && prefix <= 399)) return { name: "Georgia", restricted: false };
+            if ((prefix >= 320 && prefix <= 339) || (prefix >= 341 && prefix <= 349)) return { name: "Florida", restricted: false };
+            if (prefix >= 350 && prefix <= 369) return { name: "Alabama", restricted: false };
+            if (prefix >= 370 && prefix <= 385) return { name: "Tennessee", restricted: false };
+            if (prefix >= 386 && prefix <= 397) return { name: "Mississippi", restricted: false };
+            if (prefix >= 400 && prefix <= 427) return { name: "Kentucky", restricted: false };
+            if (prefix >= 430 && prefix <= 459) return { name: "Ohio", restricted: false };
+            if (prefix >= 460 && prefix <= 479) return { name: "Indiana", restricted: false };
+            if (prefix >= 480 && prefix <= 499) return { name: "Michigan", restricted: false };
+            if (prefix >= 500 && prefix <= 528) return { name: "Iowa", restricted: false };
+            if (prefix >= 530 && prefix <= 549) return { name: "Wisconsin", restricted: false };
+            if (prefix >= 550 && prefix <= 567) return { name: "Minnesota", restricted: false };
+            if (prefix >= 570 && prefix <= 577) return { name: "South Dakota", restricted: false };
+            if (prefix >= 580 && prefix <= 588) return { name: "North Dakota", restricted: false };
+            if (prefix >= 590 && prefix <= 599) return { name: "Montana", restricted: false };
+            if (prefix >= 600 && prefix <= 629) return { name: "Illinois", restricted: false };
+            if (prefix >= 630 && prefix <= 658) return { name: "Missouri", restricted: false };
+            if (prefix >= 660 && prefix <= 679) return { name: "Kansas", restricted: false };
+            if (prefix >= 680 && prefix <= 693) return { name: "Nebraska", restricted: false };
+            if (prefix >= 700 && prefix <= 714) return { name: "Louisiana", restricted: false };
+            if (prefix >= 716 && prefix <= 729) return { name: "Arkansas", restricted: false };
+            if (prefix >= 730 && prefix <= 749) return { name: "Oklahoma", restricted: false };
+            if (prefix === 733 || (prefix >= 750 && prefix <= 799) || prefix === 885) return { name: "Texas", restricted: false };
+            if (prefix >= 800 && prefix <= 816) return { name: "Colorado", restricted: false };
+            if (prefix >= 820 && prefix <= 831) return { name: "Wyoming", restricted: false };
+            if (prefix >= 832 && prefix <= 838) return { name: "Idaho", restricted: false };
+            if (prefix >= 840 && prefix <= 847) return { name: "Utah", restricted: false };
+            if (prefix >= 850 && prefix <= 865) return { name: "Arizona", restricted: false };
+            if (prefix >= 870 && prefix <= 884) return { name: "New Mexico", restricted: false };
+            if (prefix >= 889 && prefix <= 898) return { name: "Nevada", restricted: false };
+            if (prefix >= 900 && prefix <= 961) return { name: "California", restricted: false };
+            if (prefix >= 970 && prefix <= 979) return { name: "Oregon", restricted: false };
+            if (prefix >= 980 && prefix <= 994) return { name: "Washington", restricted: false };
+
+            return { name: "Lower 48 US", restricted: false };
         };
 
         const Icon = ({ children, size = 24, className = "" }) => (
@@ -171,7 +241,7 @@
             Search: (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></Icon>,
             Tag: (p) => <Icon {...p}><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></Icon>,
             External: (p) => <Icon {...p}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></Icon>,
-            Truck: (p) => <Icon {...p}><rect x="1" y="3" width="15" height="13" rx="2" ry="2"/><line x1="16" y1="8" x2="20" y2="8"/><line x1="23" y1="22" x2="23" y2="22"/><line x1="16" y1="16" x2="23" y2="16"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></Icon>,
+            Truck: (p) => <Icon {...p}><rect x="1" y="3" width="15" height="13" rx="2" ry="2"/><line x1="16" y1="8" x2="20" y2="8"/><line x1="16" y1="16" x2="23" y2="16"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></Icon>,
             Home: (p) => <Icon {...p}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></Icon>,
             MapPin: (p) => <Icon {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>,
             Share: (p) => <Icon {...p}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></Icon>,
@@ -180,7 +250,8 @@
         };
 
         const CONFIG = {
-            storeName: "ONLINE STORE",
+            storeName: "WEEKEND CUSTOM CREATIONS",
+            storeSubtitle: "Handcrafted Wood, Laser Engravings & Collectibles",
             currencySymbol: "$",
             paypalEmail: "bryan.wedekind@gmail.com", 
             paypalCurrency: "USD",
@@ -188,17 +259,122 @@
             formIds: { item: "entry.1262435633", link: "entry.481835721", question: "entry.241167129", method: "entry.1691350778", email: "entry.1948375757", phone: "entry.1442189936" },
             shipping: { 
                 enabled: true, 
-                originZip: "17820", 
-                boxBaseRate: 9.50, 
-                envelopeBaseRate: 5.00, 
-                ratePerLb: 2.75, 
+                originZip: "17820",
+                // Customer-friendly parcel rates tuned to commercial USPS Ground Advantage / Pirate Ship labels
+                envelopeBaseRate: 5.25,      // Padded mailer / bubble envelope base
+                boxBaseRate: 7.75,           // Small/medium box base (~$8-$10 nearby, scales smoothly with weight & distance)
+                ratePerLb: 1.75,             // Per-pound weight charge
                 unitLabel: "lb", 
-                additionalItemFee: 1.50, 
+                additionalItemFee: 1.00,     // Modest multi-item handling per extra unit
+                zoneSurchargeMultiplier: 0.65, // Gentle distance step per ZIP zone from PA 17820 (~$0.65 nearby to ~$5.20 West Coast)
+                peakSurchargeMultiplier: 1.00, // No extra multiplier stacked on top
                 freeShippingThreshold: 0, 
-                restriction: "We only ship to the lower 48 states.", 
-                zoneSurchargeMultiplier: 0.75 
+                restriction: "We only ship to the lower 48 states."
             },
             reservationTime: 30 * 60 * 1000 
+        };
+
+        const ToastBanner = ({ toast, onDismiss }) => {
+            if (!toast) return null;
+            const styles = {
+                success: "bg-slate-900 text-white border-emerald-500/40",
+                error: "bg-red-600 text-white border-red-400",
+                info: "bg-[#0b5394] text-white border-blue-400"
+            };
+            return (
+                <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-4 w-full max-w-md pointer-events-none animate-fade-in">
+                    <div className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border backdrop-blur-md ${styles[toast.type] || styles.info}`}>
+                        <div className="flex items-center gap-2.5 text-sm font-medium">
+                            {toast.type === 'success' && <Icons.Check size={18} className="text-emerald-400 shrink-0" />}
+                            {toast.type === 'error' && <Icons.Alert size={18} className="shrink-0" />}
+                            <span>{toast.message}</span>
+                        </div>
+                        <button onClick={onDismiss} className="p-1 opacity-75 hover:opacity-100 rounded-lg transition-opacity">
+                            <Icons.X size={16} />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ShareModal = ({ product, shareUrl, onClose, showToast, Icons }) => {
+            const shareText = `Check out ${product.title} at Weekend Custom Creations!`;
+            const encodedUrl = encodeURIComponent(shareUrl);
+            const encodedText = encodeURIComponent(shareText);
+            const encodedSubject = encodeURIComponent(`${product.title} — Weekend Custom Creations`);
+            const encodedBody = encodeURIComponent(`${shareText}\n\n${shareUrl}`);
+
+            const handleCopy = async () => {
+                try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    showToast("Product link copied to clipboard!", "success");
+                    onClose();
+                } catch (e) {
+                    showToast("Could not copy link automatically.", "error");
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}></div>
+                    <div className="bg-white rounded-2xl w-full max-w-sm relative z-10 shadow-2xl border border-slate-100 overflow-hidden animate-fade-in">
+                        <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/70">
+                            <div>
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Share Item</p>
+                                <h3 className="font-bold text-sm text-slate-900 line-clamp-1">{product.title}</h3>
+                            </div>
+                            <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors"><Icons.X size={18} /></button>
+                        </div>
+                        <div className="p-5 space-y-3">
+                            <div className="grid grid-cols-3 gap-2.5 text-center">
+                                <a
+                                    href={`sms:?&body=${encodedBody}`}
+                                    onClick={onClose}
+                                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200/80 hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
+                                >
+                                    <span className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">SMS</span>
+                                    <span className="text-xs font-semibold text-slate-700">Messages</span>
+                                </a>
+                                <a
+                                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={onClose}
+                                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200/80 hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                                >
+                                    <span className="w-10 h-10 rounded-full bg-blue-100 text-[#1877F2] flex items-center justify-center font-extrabold text-sm">f</span>
+                                    <span className="text-xs font-semibold text-slate-700">Facebook</span>
+                                </a>
+                                <a
+                                    href={`mailto:?subject=${encodedSubject}&body=${encodedBody}`}
+                                    onClick={onClose}
+                                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-slate-200/80 hover:bg-slate-100 transition-colors"
+                                >
+                                    <span className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><Icons.Envelope size={18} /></span>
+                                    <span className="text-xs font-semibold text-slate-700">Email</span>
+                                </a>
+                            </div>
+                            <div className="pt-1">
+                                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-1.5">
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        value={shareUrl}
+                                        onClick={(e) => e.target.select()}
+                                        className="flex-1 bg-transparent text-xs text-slate-600 px-2 focus:outline-none truncate"
+                                    />
+                                    <button
+                                        onClick={handleCopy}
+                                        className="px-3 py-2 bg-[#0b5394] hover:bg-blue-800 text-white rounded-lg text-xs font-semibold shrink-0 transition-colors"
+                                    >
+                                        Copy Link
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
         };
 
         const ContactModal = ({ product, onClose, CONFIG }) => {
@@ -214,12 +390,12 @@
             if (step === 'success') {
                 return (
                     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-                        <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose}></div>
-                        <div className="bg-white rounded-2xl p-8 max-w-sm w-full relative z-10 text-center shadow-2xl animate-fade-in">
-                            <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4"><Icons.Check size={32} /></div>
-                            <h3 className="text-xl font-bold mb-2">Message Sent!</h3>
-                            <p className="text-gray-600 mb-6">We have received your question about <b>{product.title}</b> and will be in touch shortly.</p>
-                            <button onClick={onClose} className="w-full py-3 bg-[#0b5394] text-white rounded-xl font-bold hover:bg-blue-700 transition-colors">Close</button>
+                        <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}></div>
+                        <div className="bg-white rounded-2xl p-8 max-w-sm w-full relative z-10 text-center shadow-2xl border border-slate-100 animate-fade-in">
+                            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4"><Icons.Check size={28} /></div>
+                            <h3 className="text-xl font-bold text-slate-900 mb-2">Message Sent!</h3>
+                            <p className="text-slate-600 text-sm mb-6 leading-relaxed">We have received your question about <span className="font-semibold text-slate-900">{product.title}</span> and will be in touch shortly.</p>
+                            <button onClick={onClose} className="w-full py-3 bg-[#0b5394] text-white rounded-xl font-semibold hover:bg-blue-800 transition-colors">Close</button>
                         </div>
                     </div>
                 );
@@ -227,35 +403,48 @@
 
             return (
                 <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose}></div>
-                    <div className="bg-white rounded-2xl w-full max-w-lg relative z-10 shadow-2xl flex flex-col max-h-[90vh]">
-                        <div className="p-4 border-b flex justify-between items-center bg-gray-50 rounded-t-2xl">
-                            <h3 className="font-bold text-lg text-[#0b5394]">Ask about: {product.title}</h3>
-                            <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full"><Icons.X size={20} /></button>
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}></div>
+                    <div className="bg-white rounded-2xl w-full max-w-lg relative z-10 shadow-2xl border border-slate-100 flex flex-col max-h-[90vh] animate-fade-in">
+                        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/70 rounded-t-2xl">
+                            <div>
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Product Inquiry</p>
+                                <h3 className="font-bold text-base text-slate-900 line-clamp-1">{product.title}</h3>
+                            </div>
+                            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors"><Icons.X size={20} /></button>
                         </div>
                         <div className="p-6 overflow-y-auto">
                             <form action={CONFIG.googleFormActionUrl} method="POST" target="hidden_iframe" onSubmit={handleSubmit} className="flex flex-col gap-4">
                                 <input type="hidden" name={CONFIG.formIds.item} value={product.title} />
                                 <input type="hidden" name={CONFIG.formIds.link} value={window.location.href} />
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">Your Question</label>
-                                    <textarea name={CONFIG.formIds.question} required className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0b5394] focus:border-transparent min-h-[100px]" placeholder="What would you like to know about this item?"></textarea>
+                                    <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Your Question</label>
+                                    <textarea name={CONFIG.formIds.question} required className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0b5394] focus:border-transparent min-h-[110px] transition-shadow" placeholder="Ask about custom engraving, dimensions, turnaround time, or shipping..."></textarea>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1">Best way to contact you?</label>
-                                    <select name={CONFIG.formIds.method} required className="w-full p-3 border border-gray-300 rounded-lg bg-white" onChange={(e) => setMethod(e.target.value)} defaultValue="">
+                                    <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Preferred Contact Method</label>
+                                    <select name={CONFIG.formIds.method} required className="w-full p-3 border border-slate-200 rounded-xl bg-white text-sm focus:ring-2 focus:ring-[#0b5394] focus:border-transparent" onChange={(e) => setMethod(e.target.value)} defaultValue="">
                                         <option value="" disabled>Select an option...</option>
-                                        <option value="EMAIL">Email</option><option value="PHONE">Phone Call</option><option value="TEXT">Text Message</option>
+                                        <option value="EMAIL">Email</option>
+                                        <option value="PHONE">Phone Call</option>
+                                        <option value="TEXT">Text Message</option>
                                     </select>
                                 </div>
                                 {method === 'EMAIL' && (
-                                    <div className="animate-fade-in"><label className="block text-sm font-bold text-gray-700 mb-1">Your Email Address</label><input type="email" name={CONFIG.formIds.email} required placeholder="name@example.com" className="w-full p-3 border border-gray-300 rounded-lg" /></div>
+                                    <div className="animate-fade-in">
+                                        <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Email Address</label>
+                                        <input type="email" name={CONFIG.formIds.email} required placeholder="name@example.com" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0b5394] focus:border-transparent" />
+                                    </div>
                                 )}
                                 {(method === 'PHONE' || method === 'TEXT') && (
-                                    <div className="animate-fade-in"><label className="block text-sm font-bold text-gray-700 mb-1">Your Phone Number</label><input type="tel" name={CONFIG.formIds.phone} required placeholder="(555) 555-5555" className="w-full p-3 border border-gray-300 rounded-lg" /></div>
+                                    <div className="animate-fade-in">
+                                        <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Phone Number</label>
+                                        <input type="tel" name={CONFIG.formIds.phone} required placeholder="(555) 555-5555" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0b5394] focus:border-transparent" />
+                                    </div>
                                 )}
                                 <div className="mt-2">
-                                    <button type="submit" disabled={isSubmitting} className={`w-full py-3 rounded-xl font-bold text-white shadow-md transition-all ${isSubmitting ? 'bg-gray-400' : 'bg-[#0b5394] hover:bg-blue-700 active:scale-95'}`}>{isSubmitting ? 'Sending...' : 'Send Message'}</button>
+                                    <button type="submit" disabled={isSubmitting} className={`w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-sm transition-all ${isSubmitting ? 'bg-slate-400' : 'bg-[#0b5394] hover:bg-blue-800 active:scale-[0.99]'}`}>
+                                        {isSubmitting ? 'Sending...' : 'Send Message'}
+                                    </button>
                                 </div>
                             </form>
                         </div>
@@ -272,7 +461,7 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         };
 
-        const ProductCard = ({ product, isSale, isOutOfStock, available, safeImages, handleProductClick, addToCart, CONFIG, Icons }) => {
+        const ProductCard = ({ product, isSale, isOutOfStock, safeImages, handleProductClick, addToCart, CONFIG, Icons }) => {
             const [qty, setQty] = useState(1);
             const isEbay = product.ebayLink && product.ebayLink.length > 0;
             const isLocalPickupOnly = product.localPickupOnly === true || product.localPickupOnly === 'true';
@@ -291,58 +480,107 @@
                 }
             };
             
-            const btnText = isOutOfStock ? "Sold" : (hasSizes || hasCustomFields ? "Options" : "Add");
-            
+            const btnText = isOutOfStock ? "Sold Out" : (hasSizes || hasCustomFields ? "Select Options" : "Add to Cart");
             const safePrice = Number(product.price || 0).toFixed(2);
 
             return (
-                <div className={`bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border flex flex-col relative group ${isSale ? 'border-transparent ring-2 ring-red-500 sale-glow' : 'border-gray-200'}`} onClick={() => !isOutOfStock && handleProductClick(product)}>
-                    <div className="absolute top-2 left-2 z-20 flex flex-col gap-1 items-start pointer-events-none">
-                        {isSale && !isEbay && <div className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 animate-pulse mb-1"><Icons.Tag size={10} /> SALE</div>}
-                        {isFreeShippingItem && <div className="bg-green-700 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 mb-1"><Icons.Truck size={10} /> FREE SHIPPING</div>}
-                        {isLocalPickupOnly && <div className="bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 mb-1"><Icons.MapPin size={10} /> PICKUP ONLY</div>}
-                        {!isLocalPickupOnly && isLocalPickupAvailable && <div className="bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 mb-1"><Icons.MapPin size={10} /> PICKUP AVAIL</div>}
-                        {product.customOrderLink && <div className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 mb-1"><Icons.External size={10} /> Custom Order</div>}
-                        {isEbay && !product.customOrderLink && <div className="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg flex items-center gap-1 mb-1"><Icons.External size={10} /> eBay</div>}
+                <div
+                    className={`bg-white rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden border flex flex-col relative group ${isSale && !isEbay ? 'border-red-200 ring-1 ring-red-500/20' : 'border-slate-200/80'}`}
+                    onClick={() => !isOutOfStock && handleProductClick(product)}
+                >
+                    <div className="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1.5 items-start pointer-events-none">
+                        {isSale && !isEbay && (
+                            <span className="bg-red-600/95 backdrop-blur-sm text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.Tag size={10} /> SALE
+                            </span>
+                        )}
+                        {isFreeShippingItem && (
+                            <span className="bg-emerald-600/95 backdrop-blur-sm text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.Truck size={10} /> FREE SHIP
+                            </span>
+                        )}
+                        {isLocalPickupOnly && (
+                            <span className="bg-amber-600/95 backdrop-blur-sm text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.MapPin size={10} /> PICKUP ONLY
+                            </span>
+                        )}
+                        {!isLocalPickupOnly && isLocalPickupAvailable && (
+                            <span className="bg-slate-800/85 backdrop-blur-sm text-white text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.MapPin size={10} /> PICKUP AVAIL
+                            </span>
+                        )}
+                        {product.customOrderLink && (
+                            <span className="bg-purple-600/95 backdrop-blur-sm text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.External size={10} /> CUSTOM
+                            </span>
+                        )}
+                        {isEbay && !product.customOrderLink && (
+                            <span className="bg-blue-600/95 backdrop-blur-sm text-white text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-md shadow-sm flex items-center gap-1">
+                                <Icons.External size={10} /> eBay
+                            </span>
+                        )}
                     </div>
                     
-                    <div className={`relative w-full aspect-square overflow-hidden bg-white p-1 ${isOutOfStock ? 'cursor-default' : 'cursor-pointer'}`}>
-                        <img src={safeImages[0]} alt={product.title} className={`w-full h-full object-contain transition-transform duration-500 ${isOutOfStock ? 'grayscale opacity-70' : 'group-hover:scale-105'}`} />
-                        {isOutOfStock && <div className="absolute inset-0 flex items-center justify-center bg-black/20"><span className="bg-red-600 text-white px-2 py-1 text-xs font-bold rounded shadow-lg">SOLD OUT</span></div>}
+                    <div className={`relative w-full aspect-square overflow-hidden bg-slate-50/60 p-3 ${isOutOfStock ? 'cursor-default' : 'cursor-pointer'}`}>
+                        <img
+                            src={safeImages[0]}
+                            alt={product.title}
+                            loading="lazy"
+                            className={`w-full h-full object-contain transition-transform duration-300 ${isOutOfStock ? 'grayscale opacity-60' : 'group-hover:scale-105'}`}
+                        />
+                        {isOutOfStock && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-slate-900/20 backdrop-blur-[1px]">
+                                <span className="bg-slate-900 text-white px-3 py-1 text-xs font-bold tracking-wider rounded-full shadow-md">SOLD OUT</span>
+                            </div>
+                        )}
                     </div>
                     
-                    <div className="p-3 md:p-4 flex-grow flex flex-col">
+                    <div className="p-3.5 md:p-4 flex-grow flex flex-col">
                         <div className={`flex-grow ${isOutOfStock ? 'cursor-default' : 'cursor-pointer'}`}>
-                            <p className="text-[10px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wide truncate">{product.category}</p>
-                            <h3 className="font-bold text-sm leading-tight mb-1 hover:text-blue-600 transition-colors line-clamp-2 h-11">{product.title}</h3>
+                            <p className="text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider truncate">{product.category}</p>
+                            <h3 className="font-semibold text-sm text-slate-900 leading-snug mb-1.5 group-hover:text-[#0b5394] transition-colors line-clamp-2 min-h-[2.5rem]">{product.title}</h3>
                         </div>
-                        <div className="mt-2 pt-2 border-t border-gray-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <div className={`flex items-baseline ${isSale ? 'text-red-600' : 'text-gray-900'}`}>
-                                    {hasSizes && <span className="text-[10px] font-semibold text-gray-500 mr-1 uppercase">Starting at</span>}
-                                    <span className="text-base md:text-lg font-bold">{CONFIG.currencySymbol}{safePrice}</span>
+
+                        <div className="mt-2 pt-3 border-t border-slate-100">
+                            <div className="flex items-baseline justify-between mb-2.5">
+                                <div className={`flex items-baseline gap-1 ${isSale && !isEbay ? 'text-red-600' : 'text-slate-900'}`}>
+                                    {hasSizes && <span className="text-[10px] font-medium text-slate-400 uppercase">From</span>}
+                                    <span className="text-base md:text-lg font-bold tracking-tight">{CONFIG.currencySymbol}{safePrice}</span>
                                 </div>
                             </div>
+
                             {product.customOrderLink ? (
-                                <a href={product.customOrderLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="block w-full text-center px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-purple-600 hover:bg-purple-700 text-white shadow-md">Customize Item <Icons.External size={10} className="inline"/></a>
+                                <a href={product.customOrderLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors bg-purple-600 hover:bg-purple-700 text-white shadow-sm flex items-center justify-center gap-1.5">
+                                    Customize Item <Icons.External size={12} />
+                                </a>
                             ) : product.ebayLink ? (
-                                <a href={product.ebayLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="block w-full text-center px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-blue-600 hover:bg-blue-700 text-white">eBay <Icons.External size={10} className="inline"/></a>
+                                <a href={product.ebayLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors bg-blue-600 hover:bg-blue-700 text-white shadow-sm flex items-center justify-center gap-1.5">
+                                    View on eBay <Icons.External size={12} />
+                                </a>
                             ) : (
                                 <div className="flex flex-col gap-2">
                                     {product.unlimitedStock && !hasSizes && !hasCustomFields && (
-                                        <div className="flex items-center justify-between bg-gray-100 rounded-lg p-0.5 mb-1 h-8">
-                                            <button onClick={(e) => { e.stopPropagation(); setQty(q => Math.max(1, q - 1)); }} className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white rounded transition-colors"><Icons.Minus size={12}/></button>
-                                            <input type="number" min="1" value={qty} onClick={(e) => e.stopPropagation()} onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))} className="w-8 text-center bg-transparent text-sm font-bold focus:outline-none"/>
-                                            <button onClick={(e) => { e.stopPropagation(); setQty(q => q + 1); }} className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white rounded transition-colors"><Icons.Plus size={12}/></button>
+                                        <div className="flex items-center justify-between bg-slate-100 rounded-xl p-0.5 h-8">
+                                            <button onClick={(e) => { e.stopPropagation(); setQty(q => Math.max(1, q - 1)); }} className="w-8 h-full flex items-center justify-center text-slate-600 hover:bg-white rounded-lg transition-colors"><Icons.Minus size={12}/></button>
+                                            <input type="number" min="1" value={qty} onClick={(e) => e.stopPropagation()} onChange={(e) => setQty(Math.max(1, parseInt(e.target.value) || 1))} className="w-8 text-center bg-transparent text-xs font-bold text-slate-800 focus:outline-none"/>
+                                            <button onClick={(e) => { e.stopPropagation(); setQty(q => q + 1); }} className="w-8 h-full flex items-center justify-center text-slate-600 hover:bg-white rounded-lg transition-colors"><Icons.Plus size={12}/></button>
                                         </div>
                                     )}
-                                    <button onClick={handleAddToCart} disabled={isOutOfStock} className={`w-full px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold transition-colors flex items-center justify-center gap-1 ${isOutOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : (hasSizes || hasCustomFields ? 'bg-gray-200 text-gray-600 hover:bg-gray-300' : (isSale ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-[#0b5394] hover:bg-blue-700 text-white'))}`}>
-                                        {isOutOfStock ? "Sold" : (
+                                    <button
+                                        onClick={handleAddToCart}
+                                        disabled={isOutOfStock}
+                                        className={`w-full px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+                                            isOutOfStock
+                                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                                : (hasSizes || hasCustomFields
+                                                    ? 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                                                    : (isSale ? 'bg-red-600 hover:bg-red-700 text-white shadow-sm' : 'bg-[#0b5394] hover:bg-blue-800 text-white shadow-sm'))
+                                        }`}
+                                    >
+                                        {isOutOfStock ? "Sold Out" : (
                                             <React.Fragment>
-                                                {!hasSizes && !hasCustomFields && <Icons.Cart size={14} className="mr-0.5"/>}
-                                                {(!hasSizes && !hasCustomFields) && <Icons.Plus size={14} />} 
-                                                {btnText} 
-                                                {product.unlimitedStock && !hasSizes && !hasCustomFields && qty > 1 ? ` (${qty})` : ''}
+                                                {!hasSizes && !hasCustomFields && <Icons.Cart size={14} />}
+                                                <span>{btnText}{product.unlimitedStock && !hasSizes && !hasCustomFields && qty > 1 ? ` (${qty})` : ''}</span>
                                             </React.Fragment>
                                         )}
                                     </button>
@@ -365,12 +603,23 @@
             const [filterSource, setFilterSource] = useState("all"); 
             const [now, setNow] = useState(Date.now()); 
             const [shippingZip, setShippingZip] = useState("");
-            const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
             const [customFieldValues, setCustomFieldValues] = useState({});
             const [showContactModal, setShowContactModal] = useState(false);
+            const [showShareModal, setShowShareModal] = useState(false);
             const [flyingImage, setFlyingImage] = useState(null);
+            const [toast, setToast] = useState(null);
             const cartIconRef = useRef(null);
             const initialUrlCheckDone = useRef(false);
+
+            const showToast = (message, type = 'info') => {
+                setToast({ message, type });
+            };
+
+            useEffect(() => {
+                if (!toast) return;
+                const t = setTimeout(() => setToast(null), 3500);
+                return () => clearTimeout(t);
+            }, [toast]);
 
             const [searchQuery, setSearchQuery] = useState(() => {
                 let q = "";
@@ -428,11 +677,11 @@
                         window.history.pushState({}, "", newUrl);
                     }
                 }
-                setCurrentImageIndex(0); setSelectedSize(""); setModalQty(1); setCustomFieldValues({}); setShowContactModal(false);
+                setCurrentImageIndex(0); setSelectedSize(""); setModalQty(1); setCustomFieldValues({}); setShowContactModal(false); setShowShareModal(false);
             }, [selectedProduct]);
 
             useEffect(() => {
-                const onPopState = (event) => { setSelectedProduct(null); };
+                const onPopState = () => { setSelectedProduct(null); };
                 window.addEventListener('popstate', onPopState);
                 return () => window.removeEventListener('popstate', onPopState);
             }, []);
@@ -463,9 +712,6 @@
                 window.addEventListener('scroll', handleScroll, { passive: true });
                 
                 const timerInterval = setInterval(() => setNow(Date.now()), 1000);
-                const handleResize = () => setViewportHeight(window.innerHeight);
-                window.addEventListener('resize', handleResize);
-                window.addEventListener('orientationchange', handleResize);
 
                 let unsubscribeAuth, unsubscribeProd, unsubscribeRes;
 
@@ -511,8 +757,6 @@
 
                 return () => {
                     window.removeEventListener('scroll', handleScroll);
-                    window.removeEventListener('resize', handleResize);
-                    window.removeEventListener('orientationchange', handleResize);
                     clearInterval(timerInterval);
                     clearInterval(checkFirebase);
                     clearTimeout(fallbackTimeout);
@@ -561,9 +805,9 @@
                         return Math.max(0, totalStock - reservedCount);
                     } else {
                         const totalStock = product.sizes.reduce((acc, s) => acc + (parseInt(s.stock)||0), 0);
-                         const activeRes = reservations.filter(r => r.productId === product.id && r.expiresAt > now);
-                         const reservedCount = activeRes.reduce((sum, r) => sum + (r.quantity || 1), 0);
-                         return Math.max(0, totalStock - reservedCount);
+                        const activeRes = reservations.filter(r => r.productId === product.id && r.expiresAt > now);
+                        const reservedCount = activeRes.reduce((sum, r) => sum + (r.quantity || 1), 0);
+                        return Math.max(0, totalStock - reservedCount);
                     }
                 } 
                 const totalStock = parseInt(product.stock) || 1;
@@ -592,24 +836,32 @@
                 const standardItems = myCart.filter(i => !(i.flatRateShipping === true || i.flatRateShipping === 'true'));
                 let cost = 0;
                 
-                flatRateItems.forEach(item => { cost += (Number(item.flatRateAmount) || 0) * (item.quantity || 1); });
+                flatRateItems.forEach(item => {
+                    cost += (Number(item.flatRateAmount) || 0) * (item.quantity || 1);
+                });
                 
                 if (standardItems.length > 0) {
                     const hasBox = standardItems.some(i => i.packageType === 'box' || !i.packageType);
                     const baseRate = hasBox ? CONFIG.shipping.boxBaseRate : CONFIG.shipping.envelopeBaseRate;
+                    const totalStandardUnits = standardItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
                     const standardWeight = standardItems.reduce((s, i) => s + ((parseFloat(i.weight) || 0) * (i.quantity || 1)), 0);
+                    
                     let standardCost = baseRate + (standardWeight * CONFIG.shipping.ratePerLb);
-                    if (standardItems.length > 1) standardCost += (standardItems.length - 1) * CONFIG.shipping.additionalItemFee;
+                    if (totalStandardUnits > 1) {
+                        standardCost += (totalStandardUnits - 1) * CONFIG.shipping.additionalItemFee;
+                    }
                     if (shippingZip && shippingZip.length === 5) {
-                        const originZone = parseInt(CONFIG.shipping.originZip.charAt(0));
-                        const destZone = parseInt(shippingZip.charAt(0));
+                        const originZone = parseInt(CONFIG.shipping.originZip.charAt(0), 10);
+                        const destZone = parseInt(shippingZip.charAt(0), 10);
                         if (!isNaN(originZone) && !isNaN(destZone)) {
-                            standardCost += (Math.abs(destZone - originZone) * CONFIG.shipping.zoneSurchargeMultiplier);
+                            standardCost += Math.abs(destZone - originZone) * CONFIG.shipping.zoneSurchargeMultiplier;
                         }
                     }
+                    const peakMult = CONFIG.shipping.peakSurchargeMultiplier || 1;
+                    standardCost = standardCost * peakMult;
                     cost += standardCost;
                 }
-                return cost;
+                return Math.round(cost * 100) / 100;
             }, [myCart, cartSubtotal, shippingZip, deliveryMethod]);
 
             const processedProducts = useMemo(() => {
@@ -646,7 +898,7 @@
             }, [selectedProduct, selectedSize]);
 
             const addToCart = async (product, quantity = 1, customInputs = {}, openCart = false, event = null) => {
-                if (!user) return console.error("Connecting... please wait.");
+                if (!user) return showToast("Connecting to store... please try again in a moment.", "error");
                 
                 if (event && !openCart && cartIconRef.current) {
                     const imgEl = event.target.closest('.group')?.querySelector('img');
@@ -655,21 +907,21 @@
                         const endRect = cartIconRef.current.getBoundingClientRect();
                         
                         setFlyingImage({ src: imgEl.src, top: startRect.top, left: startRect.left, width: startRect.width, height: startRect.height, opacity: 1 });
-                        setTimeout(() => { setFlyingImage({ src: imgEl.src, top: endRect.top + (endRect.height / 2) - 15, left: endRect.left + (endRect.width / 2) - 15, width: 30, height: 30, opacity: 0.5 }); }, 20);
-                        setTimeout(() => setFlyingImage(null), 700);
+                        setTimeout(() => { setFlyingImage({ src: imgEl.src, top: endRect.top + (endRect.height / 2) - 15, left: endRect.left + (endRect.width / 2) - 15, width: 30, height: 30, opacity: 0.4 }); }, 20);
+                        setTimeout(() => setFlyingImage(null), 650);
                     }
                 }
 
                 let finalPrice = parseFloat(product.price) || 0;
                 if (product.sizes && product.sizes.length > 0) {
-                    if (!selectedSize) return console.error("Please select a size.");
+                    if (!selectedSize) return showToast("Please select a size first.", "error");
                     const available = getAvailability(product, selectedSize);
-                    if (available < 1) return console.error("Sorry! That size is out of stock.");
+                    if (available < 1) return showToast("Sorry! That size is out of stock.", "error");
                     const sizeObj = product.sizes.find(s => s.name === selectedSize);
                     if (sizeObj && sizeObj.price) finalPrice = parseFloat(sizeObj.price) || 0;
                 } else {
                     const available = getAvailability(product);
-                    if (available < 1) return console.error("Sorry! This item just went out of stock.");
+                    if (available < 1) return showToast("Sorry! This item just went out of stock.", "error");
                 }
 
                 const expirationDuration = product.unlimitedStock ? (365 * 24 * 60 * 60 * 1000) : CONFIG.reservationTime;
@@ -687,8 +939,16 @@
                     await window.addDoc(resCol, reservationData);
                     
                     handleCloseModal(); 
-                    if (openCart) { setIsCartOpen(true); } else { setIsCartOpen(false); }
-                } catch (err) { console.error("Could not add to cart.", err); }
+                    if (openCart) {
+                        setIsCartOpen(true);
+                    } else {
+                        setIsCartOpen(false);
+                        showToast(`Added "${product.title}" to cart`, "success");
+                    }
+                } catch (err) {
+                    console.error("Could not add to cart.", err);
+                    showToast("Could not add item to cart.", "error");
+                }
             };
 
             const removeFromCart = async (reservationId) => {
@@ -716,11 +976,14 @@
 
             const handleCheckout = async (e) => {
                 if(e) e.preventDefault();
-                if (CONFIG.paypalEmail === "your-email@example.com") return console.error("Error: Configure PayPal email.");
+                if (CONFIG.paypalEmail === "your-email@example.com") return showToast("Store PayPal email is not configured.", "error");
                 if (deliveryMethod === 'shipping') {
-                    if (shippingZip.length < 5) return console.error("Enter valid Zip.");
+                    if (shippingZip.length < 5) return showToast("Please enter a 5-digit ZIP code.", "error");
                     const stateInfo = getZipState(shippingZip);
-                    if (stateInfo && stateInfo.restricted) { console.error(`Shipping restricted for ${stateInfo.name}.`); return; }
+                    if (stateInfo && stateInfo.restricted) {
+                        showToast(`Shipping is unavailable to ${stateInfo.name} (Lower 48 only).`, "error");
+                        return;
+                    }
                 }
 
                 const params = new URLSearchParams({ cmd: "_cart", upload: "1", business: CONFIG.paypalEmail, currency_code: CONFIG.paypalCurrency });
@@ -757,64 +1020,204 @@
             
             const handleSendInquiry = () => { setShowContactModal(true); };
 
+            const getProductShareUrl = (product) => {
+                const url = new URL(window.location.href);
+                if (product && product.id) url.searchParams.set('item', product.id);
+                return url.toString();
+            };
+
+            const handleShareProduct = async (product) => {
+                if (!product) return;
+                const shareUrl = getProductShareUrl(product);
+                const shareData = {
+                    title: product.title,
+                    text: `Check out ${product.title} at Weekend Custom Creations!`,
+                    url: shareUrl
+                };
+                if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
+                    try {
+                        await navigator.share(shareData);
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return; // User canceled native sheet
+                    }
+                }
+                setShowShareModal(true);
+            };
+
             if (isConfigMissing) return <div className="p-10 text-center font-bold text-red-600">Configuration Missing</div>;
+
+            const totalCartUnits = myCart.reduce((acc, i) => acc + (i.quantity || 1), 0);
+
             return (
                 <div className="min-h-screen pb-20">
-                    <header className="bg-white shadow-sm sticky top-0 z-40">
-                        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-                            <div className="flex items-center gap-3">
-                                <img src="https://drive.google.com/thumbnail?id=112kyAh1uT2i9JO4KiKHGHjv62ATjKhWi&sz=w200" alt="Logo" className="h-10 w-10 rounded-full object-cover shadow-sm border border-gray-100" onError={(e) => {e.target.style.display = 'none'}} />
-                                <h1 className="text-2xl font-bold text-[#0b5394]">{CONFIG.storeName}</h1>
+                    <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+
+                    <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center gap-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                    src="https://drive.google.com/thumbnail?id=112kyAh1uT2i9JO4KiKHGHjv62ATjKhWi&sz=w200"
+                                    alt="Weekend Custom Creations Logo"
+                                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover shadow-sm ring-1 ring-slate-200 shrink-0"
+                                    onError={(e) => {e.target.style.display = 'none'}}
+                                />
+                                <div className="min-w-0">
+                                    <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0b5394] truncate">{CONFIG.storeName}</h1>
+                                    <p className="hidden sm:block text-xs text-slate-500 truncate">{CONFIG.storeSubtitle}</p>
+                                </div>
                             </div>
-                            <div className="flex gap-4 items-center">
-                                <a href="https://www.weekendcustomcreations.com" target="_top" className="p-2 hover:bg-gray-100 rounded-full text-gray-600" title="Go Home"><Icons.Home size={24} /></a>
-                                <button ref={cartIconRef} onClick={() => setIsCartOpen(true)} className="relative p-2 hover:bg-gray-100 rounded-full"><Icons.Cart size={24} />{myCart.length > 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">{myCart.length}</span>}</button>
+                            <div className="flex gap-2 sm:gap-3 items-center shrink-0">
+                                <a
+                                    href="https://www.weekendcustomcreations.com"
+                                    target="_top"
+                                    className="flex items-center gap-1.5 px-3 py-2 hover:bg-slate-100 rounded-xl text-slate-600 text-sm font-medium transition-colors"
+                                    title="Back to Main Site"
+                                >
+                                    <Icons.Home size={20} />
+                                    <span className="hidden md:inline">Home</span>
+                                </a>
+                                <button
+                                    ref={cartIconRef}
+                                    onClick={() => setIsCartOpen(true)}
+                                    className="relative flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold shadow-sm transition-all active:scale-95"
+                                >
+                                    <Icons.Cart size={19} />
+                                    <span className="hidden sm:inline">Cart</span>
+                                    {totalCartUnits > 0 && (
+                                        <span className="bg-blue-500 text-white text-xs font-bold px-1.5 py-0.5 min-w-[20px] text-center rounded-full">
+                                            {totalCartUnits}
+                                        </span>
+                                    )}
+                                </button>
                             </div>
                         </div>
                     </header>
 
-                    <main className="max-w-6xl mx-auto px-4 py-8">
-                        <div className={`z-30 bg-gray-200/95 backdrop-blur-sm transition-all duration-300 border-b border-gray-300/50 pb-4 mb-6 -mx-4 px-4 relative md:sticky ${showFilters ? "md:top-[73px] md:opacity-100 md:translate-y-0" : "md:top-[-200px] md:opacity-0 md:-translate-y-full"}`}>
-                            <div className="flex flex-col gap-4">
-                                <div className="relative w-full"><input type="text" placeholder="Search items..." className="w-full border border-[#0b5394] rounded-lg pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#0b5394] text-base shadow-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}/><div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Icons.Search size={20} /></div></div>
-                                <div className="flex overflow-x-auto md:flex-wrap pb-2 gap-2 no-scrollbar w-full">{categories.map(cat => (<button key={cat} onClick={() => setActiveCategory(cat)} className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${activeCategory === cat ? 'bg-[#0b5394] text-white shadow-md' : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'}`}>{cat}</button>))}</div>
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div className="flex bg-[#0b5394] p-1 rounded-lg overflow-x-auto no-scrollbar max-w-full">
-                                        <button onClick={() => setFilterSource("shop")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "shop" ? "bg-white text-gray-900 shadow-sm" : "text-white hover:text-gray-200"}`}>In-Store</button>
-                                        <button onClick={() => setFilterSource("ebay")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "ebay" ? "bg-white text-blue-600 shadow-sm" : "text-white hover:text-gray-200"}`}>eBay Only</button>
-                                        <button onClick={() => setFilterSource("pickup")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "pickup" ? "bg-white text-amber-600 shadow-sm" : "text-white hover:text-gray-200"}`}>Pickup Only</button>
-                                        <button onClick={() => setFilterSource("sale")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "sale" ? "bg-white text-red-600 shadow-sm" : "text-white hover:text-gray-200"}`}>Sale</button>
-                                        <button onClick={() => setFilterSource("all")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "all" ? "bg-white text-gray-900 shadow-sm" : "text-white hover:text-gray-200"}`}>All Items</button>
-                                        <button onClick={() => setFilterSource("local_pickup_available")} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap ${filterSource === "local_pickup_available" ? "bg-white text-green-700 shadow-sm" : "text-white hover:text-gray-200"}`}>Local Pickup</button>
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+                        <div className={`z-30 bg-slate-100/95 backdrop-blur-md transition-all duration-300 border-b border-slate-200/80 pb-4 mb-6 -mx-4 px-4 sm:-mx-6 sm:px-6 relative md:sticky ${showFilters ? "md:top-[73px] md:opacity-100 md:translate-y-0" : "md:top-[-220px] md:opacity-0 md:-translate-y-full"}`}>
+                            <div className="flex flex-col gap-3.5">
+                                <div className="flex flex-col md:flex-row gap-3">
+                                    <div className="relative flex-1">
+                                        <input
+                                            type="text"
+                                            placeholder="Search ornaments, coasters, keychains, collectibles..."
+                                            className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0b5394] focus:border-transparent text-sm shadow-sm transition-shadow"
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                        />
+                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                                            <Icons.Search size={18} />
+                                        </div>
+                                        {searchQuery && (
+                                            <button
+                                                onClick={() => setSearchQuery("")}
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                                                title="Clear search"
+                                            >
+                                                <Icons.X size={15} />
+                                            </button>
+                                        )}
                                     </div>
-                                    <div className="relative ml-auto md:ml-0">
-                                        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="appearance-none bg-white border border-gray-200 text-gray-700 text-sm rounded-lg hover:border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none block pl-3 pr-8 py-2 cursor-pointer shadow-sm">
-                                            <option value="default">Default</option><option value="newest">Newest</option><option value="price-asc">Price: Low to High</option><option value="price-desc">Price: High to Low</option><option value="name-asc">Name: A-Z</option>
+                                    <div className="relative shrink-0">
+                                        <select
+                                            value={sortBy}
+                                            onChange={(e) => setSortBy(e.target.value)}
+                                            className="w-full md:w-48 appearance-none bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-xl hover:border-slate-300 focus:ring-2 focus:ring-[#0b5394] focus:outline-none block pl-3.5 pr-9 py-2.5 cursor-pointer shadow-sm"
+                                        >
+                                            <option value="default">Sort: Featured</option>
+                                            <option value="newest">Sort: Newest</option>
+                                            <option value="price-asc">Price: Low to High</option>
+                                            <option value="price-desc">Price: High to Low</option>
+                                            <option value="name-asc">Name: A–Z</option>
                                         </select>
-                                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500"><Icons.Sort size={14} /></div>
+                                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                                            <Icons.Sort size={15} />
+                                        </div>
                                     </div>
+                                </div>
+
+                                <div className="flex overflow-x-auto md:flex-wrap gap-1.5 no-scrollbar w-full">
+                                    {categories.map(cat => (
+                                        <button
+                                            key={cat}
+                                            onClick={() => setActiveCategory(cat)}
+                                            className={`px-3.5 py-1.5 rounded-full whitespace-nowrap text-xs font-semibold transition-all ${
+                                                activeCategory === cat
+                                                    ? 'bg-[#0b5394] text-white shadow-sm'
+                                                    : 'bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200/80'
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="flex bg-white border border-slate-200/80 p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full shadow-sm">
+                                        {[
+                                            { id: "all", label: "All Items", activeClass: "bg-slate-900 text-white" },
+                                            { id: "shop", label: "In-Store", activeClass: "bg-[#0b5394] text-white" },
+                                            { id: "sale", label: "On Sale", activeClass: "bg-red-600 text-white" },
+                                            { id: "local_pickup_available", label: "Local Pickup", activeClass: "bg-emerald-600 text-white" },
+                                            { id: "pickup", label: "Pickup Only", activeClass: "bg-amber-600 text-white" },
+                                            { id: "ebay", label: "eBay Listings", activeClass: "bg-blue-600 text-white" }
+                                        ].map(tab => (
+                                            <button
+                                                key={tab.id}
+                                                onClick={() => setFilterSource(tab.id)}
+                                                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+                                                    filterSource === tab.id
+                                                        ? `${tab.activeClass} shadow-sm`
+                                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                                                }`}
+                                            >
+                                                {tab.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <span className="hidden sm:inline text-xs font-medium text-slate-400 shrink-0">
+                                        {processedProducts.length} {processedProducts.length === 1 ? 'item' : 'items'}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
                         {processedProducts.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
-                                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 max-w-md w-full">
-                                    <div className="w-16 h-16 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4"><Icons.Search size={32} /></div>
-                                    <h3 className="text-xl font-bold text-gray-900 mb-2">No items found</h3>
-                                    {(activeCategory !== "All" || filterSource !== "all") ? (
-                                        <div className="mt-4 animate-fade-in">
-                                            <p className="text-gray-500 text-sm mb-4">We couldn't find matches in the current filters.</p>
-                                            <button onClick={() => { setActiveCategory("All"); setFilterSource("all"); }} className="w-full px-4 py-2.5 bg-[#0b5394] text-white rounded-lg font-bold hover:bg-blue-700 transition-colors shadow-sm flex items-center justify-center gap-2"><Icons.Search size={16} /> Search in All Categories</button>
+                                <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200/80 max-w-md w-full">
+                                    <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4"><Icons.Search size={28} /></div>
+                                    <h3 className="text-lg font-bold text-slate-900 mb-1.5">No matching items</h3>
+                                    {(activeCategory !== "All" || filterSource !== "all" || searchQuery) ? (
+                                        <div className="mt-3">
+                                            <p className="text-slate-500 text-sm mb-4">Try clearing your active category or source filters.</p>
+                                            <button
+                                                onClick={() => { setActiveCategory("All"); setFilterSource("all"); setSearchQuery(""); }}
+                                                className="w-full px-4 py-2.5 bg-[#0b5394] text-white rounded-xl text-sm font-semibold hover:bg-blue-800 transition-colors shadow-sm flex items-center justify-center gap-2"
+                                            >
+                                                Reset All Filters
+                                            </button>
                                         </div>
                                     ) : (
-                                        <p className="text-gray-500 text-sm">Try checking your spelling or using different keywords.</p>
+                                        <p className="text-slate-500 text-sm">Check back soon for newly added items.</p>
                                     )}
                                 </div>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
-                                {processedProducts.map(product => <ProductCard key={product.id} product={product} isSale={product.sale === true} isOutOfStock={getAvailability(product) < 1} available={getAvailability(product)} safeImages={getSafeImages(product)} handleProductClick={handleProductClick} addToCart={addToCart} CONFIG={CONFIG} Icons={Icons} />)}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5">
+                                {processedProducts.map(product => (
+                                    <ProductCard
+                                        key={product.id}
+                                        product={product}
+                                        isSale={product.sale === true}
+                                        isOutOfStock={getAvailability(product) < 1}
+                                        safeImages={getSafeImages(product)}
+                                        handleProductClick={handleProductClick}
+                                        addToCart={addToCart}
+                                        CONFIG={CONFIG}
+                                        Icons={Icons}
+                                    />
+                                ))}
                             </div>
                         )}
                     </main>
@@ -823,49 +1226,81 @@
                         <ContactModal product={selectedProduct} onClose={() => setShowContactModal(false)} CONFIG={CONFIG} />
                     )}
 
+                    {showShareModal && selectedProduct && (
+                        <ShareModal
+                            product={selectedProduct}
+                            shareUrl={getProductShareUrl(selectedProduct)}
+                            onClose={() => setShowShareModal(false)}
+                            showToast={showToast}
+                            Icons={Icons}
+                        />
+                    )}
+
                     {isCartOpen && (
                         <div className="fixed inset-0 z-[60] flex justify-end">
-                            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
+                            <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
                             <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in">
-                                <div className="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
-                                    <div className="flex flex-col"><h2 className="text-xl font-bold text-gray-800 flex items-center gap-2"><Icons.Cart /> Your Cart ({myCart.length})</h2>
+                                <div className="px-5 py-4 bg-slate-50/80 border-b border-slate-200/80 flex justify-between items-center">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                            <Icons.Cart size={20} className="text-[#0b5394]" /> Your Cart ({totalCartUnits})
+                                        </h2>
                                         {myCart.some(i => !i.unlimitedStock) && (
-                                            <span className="text-xs text-orange-600 font-bold mt-1">Reserving limited items for: {formatTime(Math.min(...myCart.filter(i => !i.unlimitedStock).map(i => i.expiresAt)))}</span>
+                                            <span className="text-xs text-amber-600 font-semibold mt-0.5 block">
+                                                Limited items reserved for: {formatTime(Math.min(...myCart.filter(i => !i.unlimitedStock).map(i => i.expiresAt)))}
+                                            </span>
                                         )}
                                     </div>
-                                    <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-200 rounded-full transition-colors"><Icons.X size={24} /></button>
+                                    <button onClick={() => setIsCartOpen(false)} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-xl transition-colors"><Icons.X size={22} /></button>
                                 </div>
-                                <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
-                                    {myCart.length === 0 ? <div className="flex flex-col items-center justify-center h-64 text-gray-400"><Icons.Cart size={48} className="mb-2 opacity-50"/><p>Your cart is empty</p><button onClick={() => setIsCartOpen(false)} className="mt-4 text-blue-600 font-bold hover:underline">Start Shopping</button></div> : (
+
+                                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 min-h-0">
+                                    {myCart.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+                                            <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+                                                <Icons.Cart size={32} className="opacity-60"/>
+                                            </div>
+                                            <p className="font-medium text-slate-600">Your cart is empty</p>
+                                            <button onClick={() => setIsCartOpen(false)} className="mt-3 text-sm text-[#0b5394] font-semibold hover:underline">Continue Shopping</button>
+                                        </div>
+                                    ) : (
                                         myCart.map((item, idx) => (
-                                            <div key={`${item.id}-${idx}`} className="flex gap-3 bg-white border border-gray-100 p-2 rounded-xl shadow-sm relative overflow-hidden">
+                                            <div key={`${item.id}-${idx}`} className="flex gap-3 bg-white border border-slate-200/80 p-3 rounded-2xl shadow-sm relative overflow-hidden">
                                                 {!item.unlimitedStock && (
-                                                    <div className="absolute bottom-0 left-0 h-1 bg-orange-100 w-full"><div className="h-full bg-orange-400 transition-all duration-1000" style={{ width: `${Math.max(0, ((item.expiresAt - Date.now()) / CONFIG.reservationTime) * 100)}%` }}></div></div>
+                                                    <div className="absolute bottom-0 left-0 h-1 bg-amber-100 w-full">
+                                                        <div className="h-full bg-amber-500 transition-all duration-1000" style={{ width: `${Math.max(0, ((item.expiresAt - Date.now()) / CONFIG.reservationTime) * 100)}%` }}></div>
+                                                    </div>
                                                 )}
-                                                <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0"><img src={getSafeImages(item)[0]} alt={item.title} className="w-full h-full object-contain" /></div>
-                                                <div className="flex-1 flex flex-col justify-between">
+                                                <div className="w-20 h-20 bg-slate-50 rounded-xl overflow-hidden flex-shrink-0 p-1 border border-slate-100">
+                                                    <img src={getSafeImages(item)[0]} alt={item.title} className="w-full h-full object-contain" />
+                                                </div>
+                                                <div className="flex-1 flex flex-col justify-between min-w-0">
                                                     <div>
-                                                        <h4 className="font-bold text-sm line-clamp-2 leading-tight">{item.title}</h4>
+                                                        <h4 className="font-semibold text-sm text-slate-900 line-clamp-2 leading-snug">{item.title}</h4>
                                                         {item.customInputs && (
                                                             <div className="mt-1 flex flex-col gap-0.5">
                                                                 {Object.entries(item.customInputs).map(([label, val], k) => (
-                                                                    <span key={k} className="text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded w-fit"><b>{label}:</b> {val}</span>
+                                                                    <span key={k} className="text-[11px] bg-blue-50 text-[#0b5394] px-2 py-0.5 rounded-md w-fit"><b>{label}:</b> {val}</span>
                                                                 ))}
                                                             </div>
                                                         )}
-                                                        <div className="flex flex-wrap gap-1 mt-1">
-                                                            {item.size && <span className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded inline-block">Size: {item.size}</span>}
-                                                            {item.localPickupOnly && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded inline-block">Pickup Only</span>}
-                                                            {!item.unlimitedStock && <span className="text-[10px] text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded font-mono flex items-center gap-1"><Icons.Clock size={8} /> {formatTime(item.expiresAt)}</span>}
+                                                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                                                            {item.size && <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">Size: {item.size}</span>}
+                                                            {item.localPickupOnly && <span className="text-[11px] bg-amber-50 text-amber-700 border border-amber-200/70 px-2 py-0.5 rounded-md font-medium">Pickup Only</span>}
+                                                            {!item.unlimitedStock && <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-mono flex items-center gap-1"><Icons.Clock size={10} /> {formatTime(item.expiresAt)}</span>}
                                                         </div>
                                                     </div>
-                                                    <div className="flex justify-between items-end mt-2 mb-1">
-                                                        <div className="font-bold text-[#0b5394]">{CONFIG.currencySymbol}{Number(item.price || 0).toFixed(2)}</div>
-                                                        <div className="flex items-center gap-3">
+                                                    <div className="flex justify-between items-center mt-2.5">
+                                                        <div className="font-bold text-sm text-[#0b5394]">{CONFIG.currencySymbol}{(Number(item.price || 0) * (item.quantity || 1)).toFixed(2)}</div>
+                                                        <div className="flex items-center gap-2">
                                                             {item.unlimitedStock ? (
-                                                                <div className="flex items-center border rounded-lg h-7"><button onClick={() => updateCartQty(item, -1)} className="px-2 hover:bg-gray-100 h-full text-gray-600"><Icons.Minus size={12}/></button><span className="px-2 text-xs font-bold">{item.quantity || 1}</span><button onClick={() => updateCartQty(item, 1)} className="px-2 hover:bg-gray-100 h-full text-gray-600"><Icons.Plus size={12}/></button></div>
-                                                            ) : (<span className="text-xs text-gray-400">Qty: 1</span>)}
-                                                            <button onClick={() => removeFromCart(item.id)} className="text-red-400 hover:text-red-600 p-1"><Icons.Trash size={16}/></button>
+                                                                <div className="flex items-center border border-slate-200 rounded-lg h-7 bg-slate-50">
+                                                                    <button onClick={() => updateCartQty(item, -1)} className="px-2 hover:bg-white h-full text-slate-600 rounded-l-lg"><Icons.Minus size={12}/></button>
+                                                                    <span className="px-2 text-xs font-bold text-slate-800">{item.quantity || 1}</span>
+                                                                    <button onClick={() => updateCartQty(item, 1)} className="px-2 hover:bg-white h-full text-slate-600 rounded-r-lg"><Icons.Plus size={12}/></button>
+                                                                </div>
+                                                            ) : (<span className="text-xs text-slate-400 font-medium">Qty: 1</span>)}
+                                                            <button onClick={() => removeFromCart(item.id)} className="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition-colors" title="Remove item"><Icons.Trash size={15}/></button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -874,58 +1309,134 @@
                                     )}
 
                                     {myCart.length > 0 && (
-                                        <div className="space-y-4 pt-4 border-t border-gray-100">
+                                        <div className="space-y-4 pt-4 border-t border-slate-200/80">
                                             {myCart.some(i => !i.unlimitedStock) && (
-                                                <div className="text-[10px] text-center text-orange-600 bg-orange-50 border border-orange-100 p-2 rounded">
-                                                    Items are reserved for 30 minutes. If you do not checkout, they will be removed.
+                                                <div className="text-[11px] text-center text-amber-700 bg-amber-50/80 border border-amber-200/70 p-2.5 rounded-xl">
+                                                    One-of-a-kind items are held for 30 minutes before returning to inventory.
                                                 </div>
                                             )}
 
-                                            <div className="flex bg-gray-200 p-1 rounded-lg">
-                                                <button onClick={() => setDeliveryMethod('shipping')} disabled={hasLocalPickupOnlyItem} className={`flex-1 py-1.5 text-sm font-bold rounded-md flex items-center justify-center gap-2 transition-all ${deliveryMethod === 'shipping' ? 'bg-white shadow text-blue-900' : hasLocalPickupOnlyItem ? 'text-gray-400 cursor-not-allowed' : 'text-gray-500 hover:text-gray-700'}`}><Icons.Truck size={14} /> Ship</button>
-                                                <button onClick={() => setDeliveryMethod('pickup')} className={`flex-1 py-1.5 text-sm font-bold rounded-md flex items-center justify-center gap-2 transition-all ${deliveryMethod === 'pickup' ? 'bg-white shadow text-blue-900' : 'text-gray-500 hover:text-gray-700'}`}><Icons.MapPin size={14} /> Pickup</button>
+                                            <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+                                                <button
+                                                    onClick={() => setDeliveryMethod('shipping')}
+                                                    disabled={hasLocalPickupOnlyItem}
+                                                    className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                                                        deliveryMethod === 'shipping'
+                                                            ? 'bg-white shadow-sm text-[#0b5394]'
+                                                            : hasLocalPickupOnlyItem ? 'text-slate-400 cursor-not-allowed' : 'text-slate-600 hover:text-slate-900'
+                                                    }`}
+                                                >
+                                                    <Icons.Truck size={14} /> Ship Order
+                                                </button>
+                                                <button
+                                                    onClick={() => setDeliveryMethod('pickup')}
+                                                    className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                                                        deliveryMethod === 'pickup'
+                                                            ? 'bg-white shadow-sm text-[#0b5394]'
+                                                            : 'text-slate-600 hover:text-slate-900'
+                                                    }`}
+                                                >
+                                                    <Icons.MapPin size={14} /> Local Pickup
+                                                </button>
                                             </div>
 
-                                            {hasLocalPickupOnlyItem && deliveryMethod === 'pickup' && <div className="text-xs bg-amber-50 text-amber-700 p-2 rounded border border-amber-200 text-center">Cart contains "Pickup Only" items. Shipping is disabled.</div>}
+                                            {hasLocalPickupOnlyItem && deliveryMethod === 'pickup' && (
+                                                <div className="text-xs bg-amber-50 text-amber-800 p-2.5 rounded-xl border border-amber-200 text-center font-medium">
+                                                    Your cart includes a Pickup Only item. Shipping is disabled.
+                                                </div>
+                                            )}
 
                                             {deliveryMethod === 'pickup' && (
-                                                <div className="mt-3 space-y-3">
-                                                    <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-blue-800">
-                                                        <p className="font-bold mb-1 flex items-center gap-2"><Icons.Alert size={14} className="inline"/> Pickup Responsibility</p>
-                                                        <p className="text-xs mb-2">By proceeding you understand the following: You are responsible for picking up your order. You are responsible to contact us to arrange a specific time for pickup.</p>
-                                                        <div className="rounded-lg overflow-hidden border border-blue-200 mb-2 relative group cursor-pointer h-40"><iframe width="100%" height="100%" frameBorder="0" style={{border:0}} src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3032.417247336829!2d-76.4633!3d40.9525!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c585c5c5c5c5c5%3A0x0!2sCatawissa%2C%20PA%2017820!5e0!3m2!1sen!2sus!4v1600000000000!5m2!1sen!2sus" allowFullScreen></iframe><div className="absolute bottom-0 w-full bg-white/90 p-1 text-center text-[10px] text-gray-500 border-t backdrop-blur-sm">General View: Catawissa, PA 17820</div></div>
-                                                        <a href="https://www.google.com/maps/dir//Catawissa,+PA+17820" target="_blank" rel="noopener noreferrer" className="block w-full py-2 bg-white border border-blue-300 text-blue-700 font-bold text-center rounded-lg hover:bg-blue-50 transition-colors text-xs flex items-center justify-center gap-2"><Icons.MapPin size={14}/> Get Directions</a>
+                                                <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-100 text-sm text-slate-700 space-y-2.5">
+                                                    <p className="font-bold text-xs uppercase tracking-wide text-[#0b5394] flex items-center gap-1.5">
+                                                        <Icons.MapPin size={14}/> Catawissa, PA 17820 Pickup
+                                                    </p>
+                                                    <p className="text-xs text-slate-600 leading-relaxed">
+                                                        Orders are picked up in Catawissa, PA. Please message us after checkout to coordinate a pickup window.
+                                                    </p>
+                                                    <div className="rounded-xl overflow-hidden border border-blue-200/70 relative h-36">
+                                                        <iframe width="100%" height="100%" frameBorder="0" style={{border:0}} src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3032.417247336829!2d-76.4633!3d40.9525!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c585c5c5c5c5c5%3A0x0!2sCatawissa%2C%20PA%2017820!5e0!3m2!1sen!2sus!4v1600000000000!5m2!1sen!2sus" allowFullScreen></iframe>
                                                     </div>
+                                                    <a href="https://www.google.com/maps/dir//Catawissa,+PA+17820" target="_blank" rel="noopener noreferrer" className="w-full py-2 bg-white border border-blue-200 text-[#0b5394] font-semibold text-center rounded-xl hover:bg-blue-50 transition-colors text-xs flex items-center justify-center gap-1.5">
+                                                        <Icons.MapPin size={13}/> Open in Google Maps
+                                                    </a>
                                                 </div>
                                             )}
 
                                             {deliveryMethod === 'shipping' && (
-                                                <div className="space-y-2">
-                                                    <label className="text-xs font-bold text-gray-500 uppercase">Shipping Address</label>
-                                                    <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength="5" placeholder="Enter Zip Code" value={shippingZip} onChange={(e) => setShippingZip(e.target.value.replace(/\D/g,''))} className={`w-full p-2 border rounded-lg text-sm ${isRestrictedZip ? 'border-red-300 bg-red-50 text-red-900' : 'border-gray-300'}`}/>
-                                                    {isRestrictedZip && <p className="text-xs text-red-600 font-bold">Sorry, we do not ship to {zipStateInfo?.name}. Lower 48 Only.</p>}
-                                                    {shippingZip.length === 5 && !isRestrictedZip && <p className="text-xs text-green-700 font-bold flex items-center gap-1"><Icons.Truck size={12}/> Shipping to {zipStateInfo?.name}</p>}
+                                                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-2">
+                                                    <div className="flex justify-between items-center">
+                                                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wide">Destination ZIP Code</label>
+                                                        <span className="text-[11px] text-slate-400">Ships from PA 17820</span>
+                                                    </div>
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
+                                                        maxLength="5"
+                                                        placeholder="e.g. 17820"
+                                                        value={shippingZip}
+                                                        onChange={(e) => setShippingZip(e.target.value.replace(/\D/g,''))}
+                                                        className={`w-full px-3 py-2.5 bg-white border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0b5394] ${isRestrictedZip ? 'border-red-300 bg-red-50 text-red-900' : 'border-slate-200'}`}
+                                                    />
+                                                    {isRestrictedZip && (
+                                                        <p className="text-xs text-red-600 font-semibold">Sorry, we only ship within the contiguous Lower 48 states ({zipStateInfo?.name} excluded).</p>
+                                                    )}
+                                                    {shippingZip.length === 5 && !isRestrictedZip && (
+                                                        <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+                                                            <Icons.Truck size={13}/> Ground shipping to {zipStateInfo?.name}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             )}
 
-                                            <div className="space-y-1">
-                                                <div className="flex justify-between text-sm text-gray-600"><span>Subtotal</span><span>{CONFIG.currencySymbol}{Number(cartSubtotal).toFixed(2)}</span></div>
-                                                <div className="flex justify-between text-sm text-gray-600"><span>Shipping</span><span>{deliveryMethod === 'pickup' ? 'Free (Pickup)' : (shippingCost === null ? '--' : (shippingCost === 0 ? 'FREE' : `${CONFIG.currencySymbol}${Number(shippingCost).toFixed(2)}`))}</span></div>
+                                            <div className="space-y-1.5 pt-1 text-sm">
+                                                <div className="flex justify-between text-slate-600">
+                                                    <span>Subtotal</span>
+                                                    <span className="font-medium text-slate-900">{CONFIG.currencySymbol}{Number(cartSubtotal).toFixed(2)}</span>
+                                                </div>
+                                                <div className="flex justify-between text-slate-600">
+                                                    <span>Shipping & Handling</span>
+                                                    <span className="font-medium text-slate-900">
+                                                        {deliveryMethod === 'pickup'
+                                                            ? 'Free (Pickup)'
+                                                            : (shippingCost === null
+                                                                ? 'Enter ZIP'
+                                                                : (shippingCost === 0 ? 'FREE' : `${CONFIG.currencySymbol}${Number(shippingCost).toFixed(2)}`))}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
                                     )}
                                 </div>
 
                                 {myCart.length > 0 && (
-                                    <div className="bg-gray-50 p-4 border-t border-gray-200 flex-none z-10 shadow-top safe-area-bottom">
-                                        <div className="flex justify-between text-lg font-bold text-gray-900 mb-3"><span>Total</span><span>{CONFIG.currencySymbol}{Number(cartSubtotal + (deliveryMethod === 'shipping' ? (shippingCost || 0) : 0)).toFixed(2)}</span></div>
+                                    <div className="bg-slate-50/90 p-4 sm:p-5 border-t border-slate-200/80 flex-none z-10 shadow-top safe-area-bottom">
+                                        <div className="flex justify-between items-baseline text-lg font-extrabold text-slate-900 mb-3">
+                                            <span>Estimated Total</span>
+                                            <span>{CONFIG.currencySymbol}{Number(cartSubtotal + (deliveryMethod === 'shipping' ? (shippingCost || 0) : 0)).toFixed(2)}</span>
+                                        </div>
                                         
-                                        <div className="flex gap-3">
-                                            <button onClick={() => setIsCartOpen(false)} className="flex-1 py-4 rounded-xl font-bold text-gray-700 bg-white border border-gray-300 shadow-sm hover:bg-gray-50 transition-colors active:scale-95">Continue Shopping</button>
-                                            <button onClick={handleCheckout} disabled={deliveryMethod === 'shipping' && (shippingCost === null || isRestrictedZip)} className={`flex-[1.5] py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95 ${deliveryMethod === 'shipping' && (shippingCost === null || isRestrictedZip) ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-[#003087] text-white hover:bg-[#001c64]'}`}>{deliveryMethod === 'shipping' && shippingCost === null ? 'Enter Zip' : <span>Checkout with <span className="italic font-extrabold">PayPal</span></span>}</button>
+                                        <div className="flex gap-2.5">
+                                            <button onClick={() => setIsCartOpen(false)} className="flex-1 py-3.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors active:scale-95">
+                                                Keep Shopping
+                                            </button>
+                                            <button
+                                                onClick={handleCheckout}
+                                                disabled={deliveryMethod === 'shipping' && (shippingCost === null || isRestrictedZip)}
+                                                className={`flex-[1.5] py-3.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                                                    deliveryMethod === 'shipping' && (shippingCost === null || isRestrictedZip)
+                                                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                                                        : 'bg-[#003087] text-white hover:bg-[#001c64]'
+                                                }`}
+                                            >
+                                                {deliveryMethod === 'shipping' && shippingCost === null
+                                                    ? 'Enter ZIP Code'
+                                                    : <span>Checkout with <span className="italic font-extrabold">PayPal</span></span>}
+                                            </button>
                                         </div>
 
-                                        <div className="text-center mt-2"><p className="text-[10px] text-gray-400">Secure checkout via PayPal. Credit/Debit Cards accepted.</p></div>
+                                        <p className="text-center mt-2.5 text-[11px] text-slate-400">Secure checkout via PayPal • Credit & Debit Cards accepted</p>
                                     </div>
                                 )}
                             </div>
@@ -937,72 +1448,100 @@
                             src={flyingImage.src} 
                             style={{
                                 position: 'fixed', zIndex: 9999, top: flyingImage.top, left: flyingImage.left, width: flyingImage.width, height: flyingImage.height,
-                                objectFit: 'contain', transition: 'all 0.7s cubic-bezier(0.2, 0.8, 0.2, 1)', opacity: flyingImage.opacity, pointerEvents: 'none',
-                                borderRadius: '8px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+                                objectFit: 'contain', transition: 'all 0.65s cubic-bezier(0.2, 0.8, 0.2, 1)', opacity: flyingImage.opacity, pointerEvents: 'none',
+                                borderRadius: '12px', boxShadow: '0 8px 20px rgba(0,0,0,0.12)'
                             }}
                         />
                     )}
 
                     {selectedProduct && (
-                        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && setSelectedProduct(null)}>
-                            <div className={`bg-white w-full md:w-full md:max-w-4xl flex flex-col md:flex-row relative shadow-2xl transition-all ${selectedProduct.sale ? 'ring-0 md:ring-4 ring-red-500 sale-glow' : ''} ${selectedProduct.ebayLink ? 'ring-0 md:ring-4 ring-blue-500 ebay-glow' : ''} md:rounded-2xl`} style={{ height: window.innerWidth < 768 ? `${viewportHeight}px` : 'auto', maxHeight: window.innerWidth < 768 ? 'none' : '85vh' }}>
-                                <div className="md:hidden flex-none flex justify-between items-center p-4 border-b bg-white z-20">
-                                    <h2 className="text-lg font-bold truncate pr-4">{selectedProduct.title}</h2>
-                                    <div className="flex gap-2">
-                                        <button onClick={handleSendInquiry} className="p-2 hover:bg-blue-50 text-blue-600 rounded-full bg-gray-50"><Icons.Envelope size={20}/></button>
-                                        <button onClick={() => { navigator.clipboard.writeText(window.location.href); alert("Link copied!"); }} className="p-2 hover:bg-blue-50 text-blue-600 rounded-full bg-gray-50"><Icons.Share size={20}/></button>
-                                        <button onClick={() => setSelectedProduct(null)} className="p-2 hover:bg-gray-100 rounded-full bg-gray-50"><Icons.X size={20}/></button>
+                        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-6 bg-slate-900/60 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && handleCloseModal()}>
+                            <div className="bg-white w-full h-[100dvh] md:h-auto md:max-h-[88vh] md:max-w-4xl flex flex-col md:flex-row relative shadow-2xl border border-slate-200/80 md:rounded-3xl overflow-hidden animate-fade-in">
+                                <div className="md:hidden flex-none flex justify-between items-center px-4 py-3.5 border-b border-slate-100 bg-white z-20">
+                                    <h2 className="text-base font-bold text-slate-900 truncate pr-3">{selectedProduct.title}</h2>
+                                    <div className="flex gap-1.5 shrink-0">
+                                        <button onClick={handleSendInquiry} className="p-2 hover:bg-blue-50 text-[#0b5394] rounded-xl bg-slate-100" title="Ask a Question"><Icons.Envelope size={18}/></button>
+                                        <button onClick={() => handleShareProduct(selectedProduct)} className="p-2 hover:bg-blue-50 text-[#0b5394] rounded-xl bg-slate-100" title="Share Item"><Icons.Share size={18}/></button>
+                                        <button onClick={handleCloseModal} className="p-2 hover:bg-slate-200 text-slate-600 rounded-xl bg-slate-100"><Icons.X size={18}/></button>
                                     </div>
                                 </div>
+
                                 <div className="hidden md:flex absolute top-4 right-4 gap-2 z-50">
-                                    <button onClick={handleSendInquiry} className="p-2 bg-white/80 rounded-full hover:bg-white transition-colors shadow-sm text-blue-600" title="Ask a Question"><Icons.Envelope size={24} /></button>
-                                    <button onClick={() => { navigator.clipboard.writeText(window.location.href); alert("Link copied to clipboard!"); }} className="p-2 bg-white/80 rounded-full hover:bg-white transition-colors shadow-sm text-blue-600" title="Share Link"><Icons.Share size={24} /></button>
-                                    <button onClick={() => setSelectedProduct(null)} className="p-2 bg-white/80 rounded-full hover:bg-white transition-colors shadow-sm"><Icons.X size={24} /></button>
+                                    <button onClick={handleSendInquiry} className="p-2.5 bg-white/90 backdrop-blur-sm rounded-xl hover:bg-slate-100 transition-colors shadow-sm border border-slate-200/70 text-[#0b5394]" title="Ask a Question"><Icons.Envelope size={20} /></button>
+                                    <button onClick={() => handleShareProduct(selectedProduct)} className="p-2.5 bg-white/90 backdrop-blur-sm rounded-xl hover:bg-slate-100 transition-colors shadow-sm border border-slate-200/70 text-[#0b5394]" title="Share Item"><Icons.Share size={20} /></button>
+                                    <button onClick={handleCloseModal} className="p-2.5 bg-white/90 backdrop-blur-sm rounded-xl hover:bg-slate-100 transition-colors shadow-sm border border-slate-200/70 text-slate-600"><Icons.X size={20} /></button>
                                 </div>
                                 
                                 <div className="flex-1 overflow-y-auto overscroll-y-contain flex flex-col md:flex-row min-h-0">
-                                    <div className="w-full md:w-1/2 h-80 md:h-auto bg-gray-100 relative group min-h-[300px] flex-shrink-0">
-                                        <div className="absolute top-4 left-4 z-20 flex flex-col gap-1 items-start">
-                                            {selectedProduct.sale && !selectedProduct.ebayLink && <div className="bg-red-600 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1 animate-pulse"><Icons.Tag size={16} /> ON SALE</div>}
-                                            {(selectedProduct.flatRateShipping === true || selectedProduct.flatRateShipping === 'true') && parseFloat(selectedProduct.flatRateAmount) === 0 && <div className="bg-green-700 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1"><Icons.Truck size={16} /> FREE SHIPPING</div>}
-                                            {(selectedProduct.localPickupOnly === true || selectedProduct.localPickupOnly === 'true') && <div className="bg-orange-500 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1"><Icons.MapPin size={16} /> PICKUP ONLY</div>}
-                                            {!(selectedProduct.localPickupOnly === true || selectedProduct.localPickupOnly === 'true') && (selectedProduct.localPickupAvailable === true || selectedProduct.localPickupAvailable === 'true') && <div className="bg-green-600 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1"><Icons.MapPin size={16} /> PICKUP AVAILABLE</div>}
-                                            {selectedProduct.customOrderLink && <div className="bg-purple-600 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1"><Icons.External size={16} /> Custom Order</div>}
-                                            {selectedProduct.ebayLink && !selectedProduct.customOrderLink && <div className="bg-blue-600 text-white text-sm font-bold px-4 py-1 rounded-full shadow-lg flex items-center gap-1"><Icons.External size={16} /> eBay Listing</div>}
+                                    <div className="w-full md:w-1/2 h-80 md:h-auto bg-slate-50 relative group min-h-[300px] flex-shrink-0 p-6 flex items-center justify-center">
+                                        <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 items-start">
+                                            {selectedProduct.sale && !selectedProduct.ebayLink && <span className="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.Tag size={13} /> ON SALE</span>}
+                                            {(selectedProduct.flatRateShipping === true || selectedProduct.flatRateShipping === 'true') && parseFloat(selectedProduct.flatRateAmount) === 0 && <span className="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.Truck size={13} /> FREE SHIPPING</span>}
+                                            {(selectedProduct.localPickupOnly === true || selectedProduct.localPickupOnly === 'true') && <span className="bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.MapPin size={13} /> PICKUP ONLY</span>}
+                                            {!(selectedProduct.localPickupOnly === true || selectedProduct.localPickupOnly === 'true') && (selectedProduct.localPickupAvailable === true || selectedProduct.localPickupAvailable === 'true') && <span className="bg-slate-800 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.MapPin size={13} /> PICKUP AVAILABLE</span>}
+                                            {selectedProduct.customOrderLink && <span className="bg-purple-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.External size={13} /> Custom Order</span>}
+                                            {selectedProduct.ebayLink && !selectedProduct.customOrderLink && <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><Icons.External size={13} /> eBay Listing</span>}
                                         </div>
                                         <img src={getSafeImages(selectedProduct)[currentImageIndex] || "https://via.placeholder.com/400?text=No+Image"} className="w-full h-full object-contain" />
-                                        {getSafeImages(selectedProduct).length > 1 && (<React.Fragment><button onClick={() => setCurrentImageIndex(i => i===0 ? getSafeImages(selectedProduct).length-1 : i-1)} className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white z-10 shadow-sm"><Icons.Left size={24}/></button><button onClick={() => setCurrentImageIndex(i => i===getSafeImages(selectedProduct).length-1 ? 0 : i+1)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full hover:bg-white z-10 shadow-sm"><Icons.Right size={24}/></button><div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">{getSafeImages(selectedProduct).map((_, idx) => (<div key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-2 h-2 rounded-full cursor-pointer shadow-sm transition-all ${currentImageIndex === idx ? "bg-white w-4" : "bg-white/50"}`} />))}</div></React.Fragment>)}
+                                        {getSafeImages(selectedProduct).length > 1 && (
+                                            <React.Fragment>
+                                                <button onClick={() => setCurrentImageIndex(i => i===0 ? getSafeImages(selectedProduct).length-1 : i-1)} className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 rounded-full hover:bg-white z-10 shadow-md border border-slate-100"><Icons.Left size={20}/></button>
+                                                <button onClick={() => setCurrentImageIndex(i => i===getSafeImages(selectedProduct).length-1 ? 0 : i+1)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 rounded-full hover:bg-white z-10 shadow-md border border-slate-100"><Icons.Right size={20}/></button>
+                                                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 bg-slate-900/20 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
+                                                    {getSafeImages(selectedProduct).map((_, idx) => (
+                                                        <button key={idx} onClick={() => setCurrentImageIndex(idx)} className={`h-2 rounded-full transition-all ${currentImageIndex === idx ? "bg-white w-5" : "bg-white/60 w-2"}`} />
+                                                    ))}
+                                                </div>
+                                            </React.Fragment>
+                                        )}
                                     </div>
 
                                     <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col">
-                                        <h2 className="hidden md:block text-3xl font-bold mb-4 text-gray-900">{selectedProduct.title}</h2>
-                                        <p className="text-gray-600 mb-6 text-lg leading-relaxed">{selectedProduct.description}</p>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">{selectedProduct.category}</p>
+                                        <h2 className="hidden md:block text-2xl font-bold mb-3 text-slate-900 leading-tight pr-24">{selectedProduct.title}</h2>
                                         
-                                        <div className="text-3xl font-bold text-[#0b5394] mb-6">
+                                        <div className="text-2xl md:text-3xl font-extrabold text-[#0b5394] mb-4">
                                             {selectedPriceInfo.priceText}
                                         </div>
+
+                                        <p className="text-slate-600 mb-6 text-sm md:text-base leading-relaxed whitespace-pre-line">{selectedProduct.description}</p>
                                         
                                         {selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
-                                            <div className="mb-6">
-                                                <label className="block font-bold text-sm mb-2 text-gray-700">Select Size:</label>
+                                            <div className="mb-5">
+                                                <label className="block font-semibold text-xs uppercase tracking-wide mb-2 text-slate-600">Select Size</label>
                                                 <div className="flex flex-wrap gap-2">
                                                     {selectedProduct.sizes.map((s, i) => {
                                                         const available = getAvailability(selectedProduct, s.name);
                                                         const isOutOfStock = available < 1;
-                                                        return <button key={i} onClick={() => !isOutOfStock && setSelectedSize(s.name)} className={`px-4 py-2 border rounded-lg transition-all flex flex-col items-center ${selectedSize === s.name ? 'bg-[#0b5394] text-white border-[#0b5394] shadow-md' : isOutOfStock ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed decoration-slice' : 'bg-white text-gray-700 border-gray-300 hover:border-blue-500'}`}><span className="font-bold">{s.name}</span>{isOutOfStock && <span className="text-[10px] font-normal">Sold Out</span>}</button>;
+                                                        return (
+                                                            <button
+                                                                key={i}
+                                                                onClick={() => !isOutOfStock && setSelectedSize(s.name)}
+                                                                className={`px-4 py-2 border rounded-xl text-sm transition-all flex flex-col items-center ${
+                                                                    selectedSize === s.name
+                                                                        ? 'bg-[#0b5394] text-white border-[#0b5394] shadow-sm'
+                                                                        : isOutOfStock
+                                                                            ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                                                                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#0b5394]'
+                                                                }`}
+                                                            >
+                                                                <span className="font-semibold">{s.name}</span>
+                                                                {isOutOfStock && <span className="text-[10px] font-normal no-underline">Sold Out</span>}
+                                                            </button>
+                                                        );
                                                     })}
                                                 </div>
                                             </div>
                                         )}
 
                                         {selectedProduct.customFields && selectedProduct.customFields.length > 0 && (
-                                            <div className="mb-6 space-y-4 bg-gray-200 p-4 rounded-xl border border-gray-300">
+                                            <div className="mb-5 space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
                                                 {selectedProduct.customFields.map((field, idx) => (
                                                     <div key={idx}>
-                                                        <label className="block font-bold text-sm mb-1 text-gray-700">{field.label}</label>
+                                                        <label className="block font-semibold text-xs uppercase tracking-wide mb-1.5 text-slate-600">{field.label}</label>
                                                         {field.type === 'select' ? (
                                                             <select 
-                                                                className="w-full p-2 border rounded-lg bg-white"
+                                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-sm focus:ring-2 focus:ring-[#0b5394] focus:outline-none"
                                                                 value={customFieldValues[field.label] || ''}
                                                                 onChange={(e) => setCustomFieldValues({...customFieldValues, [field.label]: e.target.value})}
                                                             >
@@ -1017,7 +1556,7 @@
                                                         ) : (
                                                             <input 
                                                                 type="text" 
-                                                                className="w-full p-2 border rounded-lg bg-white"
+                                                                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-sm focus:ring-2 focus:ring-[#0b5394] focus:outline-none"
                                                                 placeholder={`Enter ${field.label}...`}
                                                                 value={customFieldValues[field.label] || ''}
                                                                 onChange={(e) => setCustomFieldValues({...customFieldValues, [field.label]: e.target.value})}
@@ -1028,32 +1567,40 @@
                                             </div>
                                         )}
 
-                                        {selectedProduct.unlimitedStock && !selectedProduct.hasSizes && (
-                                            <div className="flex items-center gap-3 mb-6 p-3 bg-gray-200 rounded-xl border border-gray-300 w-fit">
-                                                <span className="text-sm font-bold text-gray-700">Quantity:</span>
-                                                <div className="flex items-center bg-white border border-gray-200 rounded-lg shadow-sm">
-                                                    <button onClick={() => setModalQty(q => Math.max(1, q - 1))} className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-l-lg transition-colors border-r border-gray-100"><Icons.Minus size={16}/></button>
-                                                    <input type="number" min="1" value={modalQty} onChange={(e) => setModalQty(Math.max(1, parseInt(e.target.value) || 1))} className="w-12 text-center bg-transparent font-bold focus:outline-none text-gray-900"/>
-                                                    <button onClick={() => setModalQty(q => q + 1)} className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 rounded-r-lg transition-colors border-l border-gray-100"><Icons.Plus size={16}/></button>
+                                        {selectedProduct.unlimitedStock && !(selectedProduct.sizes && selectedProduct.sizes.length > 0) && (
+                                            <div className="flex items-center gap-3 mb-6 p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 w-fit">
+                                                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 pl-1">Qty</span>
+                                                <div className="flex items-center bg-white border border-slate-200 rounded-lg">
+                                                    <button onClick={() => setModalQty(q => Math.max(1, q - 1))} className="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-l-lg transition-colors"><Icons.Minus size={14}/></button>
+                                                    <input type="number" min="1" value={modalQty} onChange={(e) => setModalQty(Math.max(1, parseInt(e.target.value) || 1))} className="w-11 text-center bg-transparent text-sm font-bold focus:outline-none text-slate-900"/>
+                                                    <button onClick={() => setModalQty(q => q + 1)} className="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-r-lg transition-colors"><Icons.Plus size={14}/></button>
                                                 </div>
                                             </div>
                                         )}
 
-                                        <div className="hidden md:flex mt-auto gap-4 pt-4 border-t border-gray-100">
+                                        <div className="hidden md:flex mt-auto gap-3 pt-4 border-t border-slate-100">
                                             {selectedProduct.customOrderLink ? (
-                                                <a href={selectedProduct.customOrderLink} target="_blank" rel="noopener noreferrer" className="w-full py-4 bg-purple-600 text-white rounded-xl font-bold shadow-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95">Customize Item <Icons.External size={18}/></a>
+                                                <a href={selectedProduct.customOrderLink} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 bg-purple-600 text-white rounded-xl font-bold text-sm shadow-sm hover:bg-purple-700 transition-colors flex items-center justify-center gap-2">Customize Item <Icons.External size={16}/></a>
                                             ) : selectedProduct.ebayLink ? (
-                                                <a href={selectedProduct.ebayLink} target="_blank" rel="noopener noreferrer" className="w-full py-4 bg-blue-600 text-white rounded-xl font-bold shadow-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95">View on eBay <Icons.External size={18}/></a>
+                                                <a href={selectedProduct.ebayLink} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-sm hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">View on eBay <Icons.External size={16}/></a>
                                             ) : (
                                                 <React.Fragment>
-                                                    <button onClick={() => addToCart(selectedProduct, modalQty, customFieldValues, false)} disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))} className={`flex-1 py-3 border-2 border-gray-200 text-gray-700 rounded-xl font-bold transition-all transform hover:scale-[1.02] active:scale-95 flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:border-gray-300'}`}>
-                                                        Add to Cart 
-                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className={`text-sm font-bold ${selectedSize ? 'text-gray-500' : 'text-red-500'} mt-1`}>{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
-                                                        {(selectedProduct.customFields && selectedProduct.customFields.length > 0 && selectedProduct.customFields.some(f => !customFieldValues[f.label])) && <span className="text-[10px] text-red-500 font-normal">Fill options</span>}
+                                                    <button
+                                                        onClick={() => addToCart(selectedProduct, modalQty, customFieldValues, false)}
+                                                        disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))}
+                                                        className={`flex-1 py-3 px-4 border border-slate-300 text-slate-800 rounded-xl font-semibold text-sm transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-50 active:scale-[0.99]'}`}
+                                                    >
+                                                        <span>Add to Cart</span>
+                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className={`text-xs font-medium ${selectedSize ? 'text-slate-500' : 'text-red-500'} mt-0.5`}>{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
+                                                        {(selectedProduct.customFields && selectedProduct.customFields.length > 0 && selectedProduct.customFields.some(f => !customFieldValues[f.label])) && <span className="text-[11px] text-red-500 font-normal">Fill required options</span>}
                                                     </button>
-                                                    <button onClick={async () => { await addToCart(selectedProduct, modalQty, customFieldValues, true); }} disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))} className={`flex-1 py-3 text-white rounded-xl font-bold shadow-lg transition-all transform hover:scale-[1.02] active:scale-95 flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'bg-gray-400 cursor-not-allowed' : selectedProduct.sale ? 'bg-red-600 hover:bg-red-700' : 'bg-[#0b5394] hover:bg-blue-700'}`}>
-                                                        Buy Now 
-                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className="text-sm font-bold text-white/90 mt-1">{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
+                                                    <button
+                                                        onClick={async () => { await addToCart(selectedProduct, modalQty, customFieldValues, true); }}
+                                                        disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))}
+                                                        className={`flex-1 py-3 px-4 text-white rounded-xl font-bold text-sm shadow-sm transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'bg-slate-300 cursor-not-allowed shadow-none' : selectedProduct.sale ? 'bg-red-600 hover:bg-red-700 active:scale-[0.99]' : 'bg-[#0b5394] hover:bg-blue-800 active:scale-[0.99]'}`}
+                                                    >
+                                                        <span>Buy Now</span>
+                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className="text-xs font-medium text-white/90 mt-0.5">{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
                                                     </button>
                                                 </React.Fragment>
                                             )}
@@ -1061,24 +1608,32 @@
                                     </div>
                                 </div>
 
-                                <div className="md:hidden flex-none p-4 pb-8 border-t bg-gray-50 safe-area-bottom z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-                                    <div className="flex gap-2">
-                                            {selectedProduct.customOrderLink ? (
-                                                <a href={selectedProduct.customOrderLink} target="_blank" rel="noopener noreferrer" className="w-full py-3 bg-purple-600 text-white rounded-xl font-bold shadow-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2">Customize Item <Icons.External size={18}/></a>
-                                            ) : selectedProduct.ebayLink ? (
-                                                <a href={selectedProduct.ebayLink} target="_blank" rel="noopener noreferrer" className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">View on eBay <Icons.External size={18}/></a>
-                                            ) : (
-                                                <React.Fragment>
-                                                    <button onClick={() => addToCart(selectedProduct, modalQty, customFieldValues, false)} disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))} className={`flex-1 py-3 border border-gray-300 bg-white text-gray-700 rounded-xl font-bold transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'opacity-50 cursor-not-allowed' : 'active:bg-gray-50'}`}>
-                                                        <span className="text-sm">Add to Cart</span>
-                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className={`text-xs font-bold ${selectedSize ? 'text-gray-500' : 'text-red-500'}`}>{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
-                                                    </button>
-                                                    <button onClick={async () => { await addToCart(selectedProduct, modalQty, customFieldValues, true); }} disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))} className={`flex-1 py-3 text-white rounded-xl font-bold shadow-lg transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'bg-gray-400 cursor-not-allowed' : selectedProduct.sale ? 'bg-red-600 active:bg-red-700' : 'bg-[#0b5394] active:bg-blue-700'}`}>
-                                                        <span className="text-sm">Buy Now</span>
-                                                        {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className="text-xs font-bold text-white/90">{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
-                                                    </button>
-                                                </React.Fragment>
-                                            )}
+                                <div className="md:hidden flex-none p-4 pb-7 border-t border-slate-100 bg-white safe-area-bottom z-20 shadow-top">
+                                    <div className="flex gap-2.5">
+                                        {selectedProduct.customOrderLink ? (
+                                            <a href={selectedProduct.customOrderLink} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 bg-purple-600 text-white rounded-xl font-bold text-sm shadow-sm flex items-center justify-center gap-2">Customize Item <Icons.External size={16}/></a>
+                                        ) : selectedProduct.ebayLink ? (
+                                            <a href={selectedProduct.ebayLink} target="_blank" rel="noopener noreferrer" className="w-full py-3.5 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-sm flex items-center justify-center gap-2">View on eBay <Icons.External size={16}/></a>
+                                        ) : (
+                                            <React.Fragment>
+                                                <button
+                                                    onClick={() => addToCart(selectedProduct, modalQty, customFieldValues, false)}
+                                                    disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))}
+                                                    className={`flex-1 py-3 border border-slate-300 bg-white text-slate-800 rounded-xl font-semibold text-sm transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'opacity-40 cursor-not-allowed' : 'active:bg-slate-50'}`}
+                                                >
+                                                    <span>Add to Cart</span>
+                                                    {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className={`text-[11px] font-medium ${selectedSize ? 'text-slate-500' : 'text-red-500'}`}>{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
+                                                </button>
+                                                <button
+                                                    onClick={async () => { await addToCart(selectedProduct, modalQty, customFieldValues, true); }}
+                                                    disabled={(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label]))}
+                                                    className={`flex-1 py-3 text-white rounded-xl font-bold text-sm shadow-sm transition-all flex flex-col justify-center items-center ${(selectedProduct.sizes && selectedProduct.sizes.length > 0 && !selectedSize) || (selectedProduct.customFields && selectedProduct.customFields.some(f => !customFieldValues[f.label])) ? 'bg-slate-300 cursor-not-allowed shadow-none' : selectedProduct.sale ? 'bg-red-600 active:bg-red-700' : 'bg-[#0b5394] active:bg-blue-800'}`}
+                                                >
+                                                    <span>Buy Now</span>
+                                                    {(selectedProduct.sizes && selectedProduct.sizes.length > 0) && <span className="text-[11px] font-medium text-white/90">{selectedSize ? selectedPriceInfo.priceText : 'Select Size'}</span>}
+                                                </button>
+                                            </React.Fragment>
+                                        )}
                                     </div>
                                 </div>
                             </div>
