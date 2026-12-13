@@ -255,6 +255,7 @@
             currencySymbol: "$",
             paypalEmail: "bryan.wedekind@gmail.com", 
             paypalCurrency: "USD",
+            shareBaseUrl: "https://shop.weekendcustomcreations.com/",
             googleFormActionUrl: "https://docs.google.com/forms/d/e/1FAIpQLSdA2pDdwDZ027zsxaBiiUACqpNoauszbG3iftFCRGkbOr24KA/formResponse", 
             formIds: { item: "entry.1262435633", link: "entry.481835721", question: "entry.241167129", method: "entry.1691350778", email: "entry.1948375757", phone: "entry.1442189936" },
             shipping: { 
@@ -667,7 +668,7 @@
             }, [products]);
 
             useEffect(() => {
-                if (initialUrlCheckDone.current) {
+                if (initialUrlCheckDone.current && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
                     const newUrl = new URL(window.location);
                     if (selectedProduct) {
                         newUrl.searchParams.set('item', selectedProduct.id);
@@ -1021,8 +1022,14 @@
             const handleSendInquiry = () => { setShowContactModal(true); };
 
             const getProductShareUrl = (product) => {
-                const url = new URL(window.location.href);
-                if (product && product.id) url.searchParams.set('item', product.id);
+                const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+                const base = isHttp
+                    ? `${window.location.origin}${window.location.pathname}`
+                    : (CONFIG.shareBaseUrl || "https://shop.weekendcustomcreations.com/");
+                const url = new URL(base);
+                if (product && product.id) {
+                    url.searchParams.set('item', product.id);
+                }
                 return url.toString();
             };
 
